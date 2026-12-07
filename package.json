@@ -1,0 +1,11 @@
+{
+  "name": "purrform-extensions",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test tools/test",
+    "changed": "bun tools/changed.ts",
+    "permissions-diff": "bun tools/permissions-diff.ts",
+    "build-catalog": "bun tools/build-catalog.ts"
+  }
+}

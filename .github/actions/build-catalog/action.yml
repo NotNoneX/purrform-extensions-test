@@ -1,0 +1,94 @@
+name: Build and sign catalog
+description: >
+  Builds the next catalog index from the published catalog plus new packages,
+  signs it with the community key and stages dist/ (catalog.v1.json and the
+  committed, master-signed revocations.json) for GitHub Pages.
+  Needs bun and license-tool on PATH.
+inputs:
+  signing-key:
+    description: Community catalog secret key (base64url seed).
+    required: true
+  public-key:
+    description: Community catalog public key (base64url) to verify the previous catalog.
+    default: ""
+  catalog-url:
+    description: Published catalog URL (see fetch-catalog).
+    default: ""
+  packages:
+    description: Directory of new .purrext / .purrpop / .purrtheme files; empty for a re-sign.
+    default: ""
+  drop:
+    description: Space-separated ids to delist.
+    default: ""
+  allow-missing:
+    description: >
+      Start from an empty catalog when none is published (HTTP 404). Only for
+      the very first publish (CATALOG_BOOTSTRAP); otherwise a transient 404
+      would replace the catalog with an empty one.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - id: previous
+      uses: ./.github/actions/fetch-catalog
+      with:
+        url: ${{ inputs.catalog-url }}
+        out: ${{ runner.temp }}/previous.catalog.v1.json
+        allow-missing: ${{ inputs.allow-missing }}
+    - name: Build index
+      shell: bash
+      env:
+        FOUND: ${{ steps.previous.outputs.found }}
+        PREVIOUS: ${{ runner.temp }}/previous.catalog.v1.json
+        PUBLIC_KEY: ${{ inputs.public-key }}
+        PACKAGES: ${{ inputs.packages }}
+        DROP: ${{ inputs.drop }}
+      run: |
+        set -euo pipefail
+        args=(--repository "$GITHUB_REPOSITORY" --out "${RUNNER_TEMP}/index.json")
+        if [[ "$FOUND" == "true" ]]; then
+          args+=(--previous "$PREVIOUS")
+          if [[ -n "$PUBLIC_KEY" ]]; then
+            args+=(--public-key "$PUBLIC_KEY")
+          else
+            echo "::warning::COMMUNITY_CATALOG_PUBLIC_KEY is not set; the previous catalog is read unverified"
+          fi
+        fi
+        if [[ -n "$PACKAGES" ]]; then
+          shopt -s nullglob
+          for file in "$PACKAGES"/*.purrext "$PACKAGES"/*.purrpop "$PACKAGES"/*.purrtheme; do
+            args+=(--package "$file")
+          done
+        fi
+        set -f
+        for id in ${DROP}; do
+          if [[ ! "$id" =~ ^[a-z0-9.-]+$ ]]; then echo "::error::invalid id to drop: ${id}"; exit 1; fi
+          args+=(--drop "$id")
+        done
+        set +f
+        bun tools/build-catalog.ts "${args[@]}"
+    - name: Sign and stage dist/
+      shell: bash
+      env:
+        COMMUNITY_CATALOG_KEY: ${{ inputs.signing-key }}
+      run: |
+        set -euo pipefail
+        if [[ -z "$COMMUNITY_CATALOG_KEY" ]]; then echo "::error::COMMUNITY_CATALOG_KEY is not set"; exit 1; fi
+        mkdir -p dist
+        umask 077
+        key="$(mktemp "${RUNNER_TEMP}/catalog-key.XXXXXX")"
+        trap 'rm -f "$key"' EXIT
+        printf '%s' "$COMMUNITY_CATALOG_KEY" > "$key"
+        chmod 600 "$key"
+        license-tool sign-catalog "$key" "${RUNNER_TEMP}/index.json" dist/catalog.v1.json
+        rm -f "$key"
+        umask 022
+        chmod 644 dist/catalog.v1.json
+        # 吊销列表用主密钥离线签名；这里只复制。
+        if [[ -f revocations/revocations.json ]]; then
+          jq -e '.format == "purrform.revocations.v1"' revocations/revocations.json > /dev/null
+          cp revocations/revocations.json dist/revocations.json
+        else
+          echo "::warning::revocations/revocations.json is missing; dist/ ships without it"
+        fi
+        ls -l dist

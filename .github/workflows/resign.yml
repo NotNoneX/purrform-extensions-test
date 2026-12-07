@@ -1,0 +1,68 @@
+# 每周重签。用已发布目录重建，序号 + 1、过期时间重新算 30 天，
+# 不发新 Release，这样一段时间没有合并时，客户端也不会看到过期目录。
+name: Re-sign catalog
+
+on:
+  schedule:
+    # 每周一 03:17 UTC（避开整点，躲开调度高峰）。
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+
+jobs:
+  sign:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: catalog-signing
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install license-tool
+        uses: ./.github/actions/purrform-tools
+        with:
+          repository: ${{ env.PURRFORM_TOOL_REPO }}
+          version: ${{ env.PURRFORM_TOOL_VERSION }}
+          tools: license-tool
+
+      # 没有包：build-catalog 只重新签发原有条目。
+      # allow-missing 保持 false，目录缺失就失败，而不是
+      # 发布一个空目录。
+      - name: Build and sign catalog
+        uses: ./.github/actions/build-catalog
+        with:
+          signing-key: ${{ secrets.COMMUNITY_CATALOG_KEY }}
+          public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
+          catalog-url: ${{ env.CATALOG_URL }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: sign
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

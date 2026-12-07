@@ -1,0 +1,11 @@
+# Every change needs a maintainer review. Replace the team with the real one.
+* @NotNoneX
+
+# Repository machinery: workflows, tools and the revocation list need a core
+# maintainer as well.
+/.github/ @NotNoneX
+/tools/ @NotNoneX
+/revocations/ @NotNoneX
+
+# An extension author may be added as a co-owner of their own directory, e.g.
+# /extensions/com.example.hello/ @example-author @NotNoneX

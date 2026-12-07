@@ -1,0 +1,10 @@
+node_modules/
+*.purrext
+*.purrpop
+*.purrtheme
+# Written by the workflows and deployed to GitHub Pages, never committed.
+dist/*
+!dist/.gitkeep
+# Signing keys never live in the repository.
+*.key
+*.seed

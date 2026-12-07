@@ -1,0 +1,74 @@
+name: Pack projects
+description: >
+  For each project directory: installs its locked dependencies (no lifecycle
+  scripts), validates it with plugin-tool, packs it to
+  <out>/<id>-<version>.<ext> and checks that the version is newer than the
+  published one. Needs bun, jq and plugin-tool on PATH. Bundling never runs
+  the project's code.
+inputs:
+  dirs:
+    description: Space-separated project directories (extensions/<id>, actions/<id>, themes/<id>).
+    required: true
+  out:
+    description: Output directory.
+    required: true
+  catalog:
+    description: Published catalog file to compare versions with; may not exist.
+    default: ""
+  public-key:
+    description: Community catalog public key (base64url) to verify the catalog.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        DIRS: ${{ inputs.dirs }}
+        OUT: ${{ inputs.out }}
+        CATALOG: ${{ inputs.catalog }}
+        PUBLIC_KEY: ${{ inputs.public-key }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$OUT"
+        set -f
+        for dir in ${DIRS}; do
+          case "$dir" in
+            extensions/*) ext=purrext ;;
+            actions/*) ext=purrpop ;;
+            themes/*) ext=purrtheme ;;
+            *) ext="" ;;
+          esac
+          if [[ -z "$ext" || ! "$dir" =~ ^(extensions|actions|themes)/[a-z0-9.-]+$ ]]; then
+            echo "::error::unexpected project directory ${dir}"; exit 1
+          fi
+          echo "::group::${dir}"
+          if [[ -f "${dir}/package.json" ]]; then
+            if [[ ! -f "${dir}/bun.lock" ]]; then
+              echo "::error::${dir}/package.json needs a committed bun.lock"; exit 1
+            fi
+            (cd "$dir" && bun install --frozen-lockfile --ignore-scripts --production)
+          fi
+          staging="$(mktemp -d "${RUNNER_TEMP}/pack.XXXXXX")"
+          if [[ "$ext" == "purrtheme" ]]; then
+            plugin-tool theme validate "$dir"
+            plugin-tool theme pack "$dir" "${staging}/package.${ext}"
+          else
+            plugin-tool validate "$dir"
+            plugin-tool pack "$dir" "${staging}/package.${ext}"
+          fi
+          id="$(jq -r '.manifest.id' "${staging}/package.${ext}")"
+          version="$(jq -r '.manifest.version' "${staging}/package.${ext}")"
+          if [[ ! "$id" =~ ^[a-z0-9.-]+$ || ! "$version" =~ ^[0-9A-Za-z.-]+$ ]]; then
+            echo "::error::${dir}: packed manifest has an unexpected id or version"; exit 1
+          fi
+          package="${OUT}/${id}-${version}.${ext}"
+          mv "${staging}/package.${ext}" "$package"
+          rm -rf "$staging"
+          check=(--dir "$dir" --package "$package")
+          if [[ -n "$CATALOG" ]]; then check+=(--catalog "$CATALOG"); fi
+          if [[ -n "$PUBLIC_KEY" ]]; then check+=(--public-key "$PUBLIC_KEY"); fi
+          bun tools/check-version.ts "${check[@]}"
+          echo "::endgroup::"
+        done
+        set +f
+        ls -l "$OUT"

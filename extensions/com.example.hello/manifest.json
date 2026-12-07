@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "com.example.hello",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "Hello",
+    "zh-Hans": "打个招呼"
+  },
+  "description": {
+    "en": "A small sample: greetings you can copy",
+    "zh-Hans": "示例扩展：列出几句问候语，选中即可复制"
+  },
+  "author": "Example Author",
+  "icon": "hand.wave",
+  "permissions": ["write_clipboard"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "hello",
+        "title": {
+          "en": "Say Hello",
+          "zh-Hans": "打个招呼"
+        },
+        "subtitle": {
+          "en": "Copy a greeting",
+          "zh-Hans": "复制一句问候"
+        },
+        "keywords": ["hello", "greeting", "nihao"],
+        "icon": "hand.wave",
+        "handler": "hello",
+        "mode": "view"
+      }
+    ]
+  }
+}

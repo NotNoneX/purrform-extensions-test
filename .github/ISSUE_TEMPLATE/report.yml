@@ -1,0 +1,41 @@
+name: 问题或安全报告 / Report
+description: 报告已发布扩展的缺陷、违规或安全问题。
+title: "[报告] "
+labels: ["report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **严重的安全问题（窃取数据、恶意代码）请不要公开提交**，改用仓库的 Security → Report a vulnerability（私密报告）。
+  - type: input
+    id: id
+    attributes:
+      label: 扩展 id
+      placeholder: com.example.weather
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      placeholder: 1.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: 类别
+      options:
+        - 功能缺陷
+        - 违反收录规则
+        - 隐私或安全问题
+        - 侵权
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: 详情
+      description: 现象、复现步骤、Purrform 版本与系统版本。
+    validations:
+      required: true

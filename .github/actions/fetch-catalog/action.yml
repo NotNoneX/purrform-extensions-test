@@ -1,0 +1,46 @@
+name: Fetch published catalog
+description: >
+  Downloads the published catalog.v1.json from GitHub Pages. A 404 means
+  nothing has been published yet; any other failure stops the job unless
+  allow-missing is true.
+inputs:
+  url:
+    description: Catalog URL; empty means https://<owner>.github.io/<repo>/catalog.v1.json.
+    default: ""
+  out:
+    description: Where to write the catalog.
+    required: true
+  allow-missing:
+    description: Treat a 404 as "no catalog yet" instead of an error.
+    default: "true"
+outputs:
+  found:
+    description: '"true" when a catalog was downloaded.'
+    value: ${{ steps.fetch.outputs.found }}
+runs:
+  using: composite
+  steps:
+    - id: fetch
+      shell: bash
+      env:
+        CATALOG_URL: ${{ inputs.url }}
+        OUT: ${{ inputs.out }}
+        ALLOW_MISSING: ${{ inputs.allow-missing }}
+      run: |
+        set -euo pipefail
+        url="$CATALOG_URL"
+        if [[ -z "$url" ]]; then
+          owner="${GITHUB_REPOSITORY%%/*}"
+          url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/catalog.v1.json"
+        fi
+        if [[ ! "$url" =~ ^https:// ]]; then echo "::error::CATALOG_URL must be https"; exit 1; fi
+        status="$(curl -sSL --retry 3 --max-time 30 -o "$OUT" -w '%{http_code}' "$url" || true)"
+        if [[ "$status" == "200" ]]; then
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        elif [[ "$status" == "404" && "$ALLOW_MISSING" == "true" ]]; then
+          echo "::notice::no catalog at ${url} yet; treating it as empty"
+          rm -f "$OUT"
+          echo "found=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "::error::could not download ${url} (HTTP ${status:-none})"; exit 1
+        fi

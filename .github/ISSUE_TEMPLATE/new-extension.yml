@@ -1,0 +1,47 @@
+name: 新扩展提案 / New extension
+description: 提交前先讨论一个新扩展、划词动作或主题的想法。
+title: "[提案] "
+labels: ["proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        直接提 PR 也可以；复杂或需要敏感权限的扩展建议先开提案。规则见 docs/CONTRIBUTING.md。
+  - type: input
+    id: id
+    attributes:
+      label: 扩展 id
+      description: 反向域名，例如 com.example.weather。`app.purrform.*` 为官方保留。
+      placeholder: com.example.weather
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 类型
+      options:
+        - 启动器扩展（extensions/，.purrext）
+        - 划词动作（actions/，.purrpop）
+        - 主题（themes/，.purrtheme）
+    validations:
+      required: true
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 做什么
+      description: 用户能用它完成什么。
+    validations:
+      required: true
+  - type: textarea
+    id: permissions
+    attributes:
+      label: 需要的权限与声明
+      description: permissions、网络域名、文件路径、子进程、原生库，并说明原因。
+      placeholder: |
+        - open_url：打开搜索结果
+        - declares.network: api.example.com（查询天气）
+  - type: input
+    id: source
+    attributes:
+      label: 上游源码（可选）
+      description: 若代码另有仓库，给出地址。

@@ -1,0 +1,169 @@
+# 发布已合并的扩展。
+#
+# build   （contents: read，无密钥）：打包清单里
+#         id@version 尚未出现在已发布目录中的每个项目。贡献者代码
+#         在这里只打包、不执行，也看不到签名密钥。
+# release （contents: write，environment catalog-signing）：按构建产物
+#         为每个新版本建一个 Release，然后构建、签名并暂存目录。
+#         它只读打包好的 JSON 文件。
+# deploy  （pages: write，id-token: write）：把 dist/ 部署到 GitHub Pages。
+name: Publish
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "extensions/**"
+      - "actions/**"
+      - "themes/**"
+      # 主密钥签过的吊销列表；发布时把它复制到 Pages。
+      - "revocations/revocations.json"
+  workflow_dispatch:
+    inputs:
+      drop:
+        description: Space-separated ids to delist from the catalog (maintainers only).
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# 与 resign.yml、prune.yml 共用：同一时间只有一个目录写入者。
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  # 仅在第一次发布、还没有目录时为 "true"。
+  ALLOW_MISSING: ${{ vars.CATALOG_BOOTSTRAP == 'true' && 'true' || 'false' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      dirs: ${{ steps.pending.outputs.dirs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install plugin-tool
+        uses: ./.github/actions/purrform-tools
+        with:
+          repository: ${{ env.PURRFORM_TOOL_REPO }}
+          version: ${{ env.PURRFORM_TOOL_VERSION }}
+          tools: plugin-tool
+
+      - name: Fetch published catalog
+        id: catalog
+        uses: ./.github/actions/fetch-catalog
+        with:
+          url: ${{ env.CATALOG_URL }}
+          out: ${{ runner.temp }}/catalog.v1.json
+          allow-missing: ${{ env.ALLOW_MISSING }}
+
+      - name: Pending projects
+        id: pending
+        env:
+          CATALOG: ${{ runner.temp }}/catalog.v1.json
+        run: |
+          set -euo pipefail
+          args=(--mode pending)
+          if [[ -f "$CATALOG" ]]; then args+=(--catalog "$CATALOG"); fi
+          if [[ -n "$COMMUNITY_CATALOG_PUBLIC_KEY" ]]; then args+=(--public-key "$COMMUNITY_CATALOG_PUBLIC_KEY"); fi
+          projects="$(bun tools/changed.ts "${args[@]}")"
+          dirs="$(jq -r '.[].dir' <<< "$projects" | tr '\n' ' ')"
+          echo "dirs=${dirs% }" >> "$GITHUB_OUTPUT"
+          echo "Pending: ${dirs:-none}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validate and pack
+        if: steps.pending.outputs.dirs != ''
+        uses: ./.github/actions/pack-project
+        with:
+          dirs: ${{ steps.pending.outputs.dirs }}
+          out: ${{ runner.temp }}/packages
+          catalog: ${{ runner.temp }}/catalog.v1.json
+          public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
+
+      - name: Upload packages
+        if: steps.pending.outputs.dirs != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: catalog-signing
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install license-tool
+        uses: ./.github/actions/purrform-tools
+        with:
+          repository: ${{ env.PURRFORM_TOOL_REPO }}
+          version: ${{ env.PURRFORM_TOOL_VERSION }}
+          tools: license-tool
+
+      - name: Download packages
+        if: needs.build.outputs.dirs != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Create releases
+        if: needs.build.outputs.dirs != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES: ${{ runner.temp }}/packages
+        run: bash .github/scripts/create-releases.sh "$PACKAGES"
+
+      - name: Build and sign catalog
+        uses: ./.github/actions/build-catalog
+        with:
+          signing-key: ${{ secrets.COMMUNITY_CATALOG_KEY }}
+          public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
+          catalog-url: ${{ env.CATALOG_URL }}
+          packages: ${{ needs.build.outputs.dirs != '' && format('{0}/packages', runner.temp) || '' }}
+          drop: ${{ inputs.drop }}
+          allow-missing: ${{ env.ALLOW_MISSING }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,84 @@
+# 每月清理。删掉已发布目录不再指向的 Release（及其标签），
+# 例如掉出「每个 id 保留最近 3 个」窗口的版本，或被 publish.yml 的
+# `drop` 输入下架的 id。手动运行默认演练；定时任务才会真删。
+name: Prune releases
+
+on:
+  schedule:
+    - cron: "41 4 1 * *"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Only list what would be deleted.
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# 发布处于「Release 已创建」和「目录已部署」之间时，绝不清理。
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+
+jobs:
+  prune:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      # 目录缺失就在这里失败；对着空列表清理会
+      # 删掉每一个 Release。
+      - name: Fetch published catalog
+        uses: ./.github/actions/fetch-catalog
+        with:
+          url: ${{ env.CATALOG_URL }}
+          out: ${{ runner.temp }}/catalog.v1.json
+          allow-missing: "false"
+
+      - name: Delete unreferenced releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CATALOG: ${{ runner.temp }}/catalog.v1.json
+          # 定时运行没有输入；它们会真的删除。
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || false }}
+        run: |
+          set -euo pipefail
+          args=(--catalog "$CATALOG")
+          if [[ -n "$COMMUNITY_CATALOG_PUBLIC_KEY" ]]; then args+=(--public-key "$COMMUNITY_CATALOG_PUBLIC_KEY"); fi
+          bun tools/referenced-tags.ts "${args[@]}" > "${RUNNER_TEMP}/keep.txt"
+          if [[ ! -s "${RUNNER_TEMP}/keep.txt" ]]; then
+            echo "::error::the catalog references no release; refusing to prune"; exit 1
+          fi
+          gh release list --limit 1000 --json tagName --jq '.[].tagName' > "${RUNNER_TEMP}/all.txt"
+          # 只有形如 <id>@<version> 的标签属于目录。
+          grep -E '^[a-z0-9.-]+@[0-9A-Za-z.-]+$' "${RUNNER_TEMP}/all.txt" | sort -u > "${RUNNER_TEMP}/ours.txt" || true
+          comm -23 "${RUNNER_TEMP}/ours.txt" <(sort -u "${RUNNER_TEMP}/keep.txt") > "${RUNNER_TEMP}/drop.txt"
+          {
+            echo "### Prune (dry run: ${DRY_RUN})"
+            echo
+            echo "Referenced: $(wc -l < "${RUNNER_TEMP}/keep.txt") · unreferenced: $(wc -l < "${RUNNER_TEMP}/drop.txt")"
+            echo
+            sed 's/^/- /' "${RUNNER_TEMP}/drop.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS= read -r tag; do
+            if [[ "$DRY_RUN" == "true" ]]; then
+              echo "would delete ${tag}"
+            else
+              gh release delete "$tag" --cleanup-tag --yes
+              echo "deleted ${tag}"
+            fi
+          done < "${RUNNER_TEMP}/drop.txt"

@@ -1,0 +1,49 @@
+name: Purrform tools
+description: >
+  Downloads prebuilt plugin-tool / license-tool from the Purrform repository's
+  Releases, checks their SHA-256 and puts them on PATH.
+inputs:
+  repository:
+    description: Purrform repository that publishes the tools (<owner>/<repo>).
+    required: true
+  version:
+    description: Tool version; the release tag is plugin-tool-v<version>.
+    required: true
+  tools:
+    description: Space-separated tool names (plugin-tool, license-tool).
+    default: plugin-tool
+runs:
+  using: composite
+  steps:
+    - name: Download and verify
+      shell: bash
+      env:
+        TOOL_REPO: ${{ inputs.repository }}
+        TOOL_VERSION: ${{ inputs.version }}
+        TOOLS: ${{ inputs.tools }}
+      run: |
+        set -euo pipefail
+        if [[ ! "$TOOL_REPO" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]]; then
+          echo "::error::PURRFORM_TOOL_REPO must be <owner>/<repo>"; exit 1
+        fi
+        if [[ ! "$TOOL_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+          echo "::error::PURRFORM_TOOL_VERSION must be MAJOR.MINOR.PATCH"; exit 1
+        fi
+        target="x86_64-unknown-linux-gnu"
+        base="https://github.com/${TOOL_REPO}/releases/download/plugin-tool-v${TOOL_VERSION}"
+        work="${RUNNER_TEMP}/purrform-tools"
+        mkdir -p "${work}/bin"
+        for tool in ${TOOLS}; do
+          case "$tool" in plugin-tool|license-tool) ;; *) echo "::error::unknown tool ${tool}"; exit 1 ;; esac
+          asset="${tool}-${target}.tar.gz"
+          curl -fsSL --retry 3 --max-time 120 -o "${work}/${asset}" "${base}/${asset}"
+          curl -fsSL --retry 3 --max-time 30 -o "${work}/${asset}.sha256" "${base}/${asset}.sha256"
+          expected="$(awk '{print $1; exit}' "${work}/${asset}.sha256")"
+          if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::${asset}.sha256 does not hold a SHA-256"; exit 1
+          fi
+          (cd "$work" && printf '%s  %s\n' "$expected" "$asset" | sha256sum -c -)
+          tar -xzf "${work}/${asset}" -C "${work}/bin" "$tool"
+          chmod 755 "${work}/bin/${tool}"
+        done
+        echo "${work}/bin" >> "$GITHUB_PATH"

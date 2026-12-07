@@ -1,0 +1,121 @@
+# 拉取请求检查。用只读令牌、不带密钥跑贡献者的代码路径：
+# pull_request（绝不用 pull_request_target），这样 fork 碰不到
+# 签名密钥，也不能写仓库。
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Tool tests
+        run: bun test tools/test
+
+      - name: Changed project
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          projects="$(bun tools/changed.ts --mode pr --base "$BASE_SHA" --head HEAD)"
+          dirs="$(jq -r '.[].dir' <<< "$projects" | tr '\n' ' ')"
+          echo "dirs=${dirs% }" >> "$GITHUB_OUTPUT"
+          if [[ -z "$dirs" ]]; then
+            echo "Repository change only; no extension to pack." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Install plugin-tool
+        if: steps.changed.outputs.dirs != ''
+        uses: ./.github/actions/purrform-tools
+        with:
+          repository: ${{ env.PURRFORM_TOOL_REPO }}
+          version: ${{ env.PURRFORM_TOOL_VERSION }}
+          tools: plugin-tool
+
+      - name: Fetch published catalog
+        id: catalog
+        if: steps.changed.outputs.dirs != ''
+        uses: ./.github/actions/fetch-catalog
+        with:
+          url: ${{ env.CATALOG_URL }}
+          out: ${{ runner.temp }}/catalog.v1.json
+          allow-missing: "true"
+
+      - name: Validate and pack
+        if: steps.changed.outputs.dirs != ''
+        uses: ./.github/actions/pack-project
+        with:
+          dirs: ${{ steps.changed.outputs.dirs }}
+          out: ${{ runner.temp }}/packages
+          catalog: ${{ steps.catalog.outputs.found == 'true' && format('{0}/catalog.v1.json', runner.temp) || '' }}
+          public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
+
+      - name: Permission summary
+        if: steps.changed.outputs.dirs != ''
+        env:
+          DIRS: ${{ steps.changed.outputs.dirs }}
+          CATALOG: ${{ runner.temp }}/catalog.v1.json
+          PACKAGES: ${{ runner.temp }}/packages
+        run: |
+          set -euo pipefail
+          set -f
+          for dir in ${DIRS}; do
+            bun tools/permissions-diff.ts --dir "$dir" --catalog "$CATALOG" >> "$GITHUB_STEP_SUMMARY"
+          done
+          set +f
+          {
+            echo "### Review hints"
+            echo
+            echo "From \`plugin-tool scan\`. Hints are not failures; the reviewer reads the code either way."
+            echo
+            for file in "$PACKAGES"/*.purrext "$PACKAGES"/*.purrpop; do
+              [[ -f "$file" ]] || continue
+              echo "#### $(basename "$file")"
+              echo
+              echo '| Severity | Rule | Detail |'
+              echo '| --- | --- | --- |'
+              plugin-tool scan "$file" --json | jq -r '.[] | "| \(.severity) | \(.rule) | \(.detail | gsub("[|`]"; " ")) |"'
+              echo
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Packages"
+            echo
+            echo '| File | Bytes | SHA-256 |'
+            echo '| --- | --- | --- |'
+            for file in "$PACKAGES"/*; do
+              echo "| $(basename "$file") | $(stat -c %s "$file") | \`$(sha256sum "$file" | cut -d' ' -f1)\` |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload packages for reviewers
+        if: steps.changed.outputs.dirs != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+          retention-days: 7
+          if-no-files-found: error
