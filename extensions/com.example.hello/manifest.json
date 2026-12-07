@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "com.example.hello",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "min_api": 1,
   "name": {
     "en": "Hello",
@@ -12,7 +12,7 @@
     "zh-Hans": "示例扩展：列出几句问候语，选中即可复制"
   },
   "author": "Example Author",
-  "icon": "hand.wave",
+  "icon": "icon.png",
   "permissions": ["write_clipboard"],
   "contributes": {
     "commands": [
@@ -27,7 +27,7 @@
           "zh-Hans": "复制一句问候"
         },
         "keywords": ["hello", "greeting", "nihao"],
-        "icon": "hand.wave",
+        "icon": "icon.png",
         "handler": "hello",
         "mode": "view"
       }

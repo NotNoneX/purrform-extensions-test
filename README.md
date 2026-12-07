@@ -27,6 +27,8 @@ docs/                 CONTRIBUTING.md（投稿指南）、REVIEW.md（评审与�
 | Release `<id>@<version>` | 唯一资产 `<id>-<version>.<ext>`；tag 一经创建不会被覆盖 |
 | `https://<owner>.github.io/<repo>/catalog.v1.json` | 社区目录，社区密钥签名，30 天过期，每周重签 |
 | `https://<owner>.github.io/<repo>/revocations.json` | 撤销列表，主密钥离线签名，工作流只复制 |
+| `https://<owner>.github.io/<repo>/stats.json` | 官网扩展页用的公开数据（不签名）：每个 id 的下载量、近 7 / 30 天下载量、上架与更新时间、图标路径 |
+| `https://<owner>.github.io/<repo>/icons/<id>@<version>.png` | 最新版本清单 `icon` 指向的包内 PNG，供官网显示 |
 
 目录 payload：`{format_version: 1, sequence, generated_at_unix, expires_at_unix, plugins: [...], themes: [...], revoked: []}`，每个条目为 `{manifest, sha256, size, package, summary: {en, zh-Hans}}`，`package` 是完整的 Releases 下载地址（tag 中的 `@` 编码为 `%40`）。每个 id 保留最近 3 个版本。
 
@@ -38,6 +40,9 @@ docs/                 CONTRIBUTING.md（投稿指南）、REVIEW.md（评审与�
 | `publish.yml` | push 到 main（扩展目录或 `revocations/revocations.json`）、手动 | 打包新版本 → 创建 Release → 构建并签名目录 → 部署 Pages |
 | `resign.yml` | 每周一、手动 | 不发新版本，只把目录 sequence + 1 并延长有效期后重签 |
 | `prune.yml` | 每月 1 日、手动（默认 dry-run） | 删除目录不再引用的 Release 与 tag |
+| `stats.yml` | 每天、手动 | 不签名、不发版本：原样复制已发布的目录和撤销列表，重新生成 `stats.json` 与 `icons/` 后部署 Pages |
+
+`stats.json` 与 `icons/` 由 `tools/site-data.ts` 生成，publish / resign 也会顺带生成。下载量来自 Releases 的下载次数；近期下载量靠每天的快照相减，所以 `stats.yml` 要每天跑。这一步失败只会让官网少了新数据，不会挡住目录发布。
 
 ## 初始化新仓库
 
@@ -65,4 +70,4 @@ plugin-tool pack extensions/<id> /tmp/<id>.purrext
 
 ## English
 
-Template for the Purrform community extensions repository. Contributors open one pull request per extension under `extensions/`, `actions/` or `themes/`. `check.yml` validates and packs it with a read-only token and no secrets. After merge, `publish.yml` creates an immutable Release `<id>@<version>`, builds the catalog with `tools/build-catalog.ts`, signs it with `license-tool sign-catalog` in the `catalog-signing` environment and deploys `dist/` to GitHub Pages. `resign.yml` refreshes the catalog's expiry weekly and `prune.yml` removes releases the catalog no longer references. See `docs/CONTRIBUTING.md` and `docs/REVIEW.md` (Chinese).
+Template for the Purrform community extensions repository. Contributors open one pull request per extension under `extensions/`, `actions/` or `themes/`. `check.yml` validates and packs it with a read-only token and no secrets. After merge, `publish.yml` creates an immutable Release `<id>@<version>`, builds the catalog with `tools/build-catalog.ts`, signs it with `license-tool sign-catalog` in the `catalog-signing` environment and deploys `dist/` to GitHub Pages. `resign.yml` refreshes the catalog's expiry weekly, `prune.yml` removes releases the catalog no longer references, and `stats.yml` refreshes the unsigned website data (`stats.json`, `icons/`) daily. See `docs/CONTRIBUTING.md` and `docs/REVIEW.md` (Chinese).

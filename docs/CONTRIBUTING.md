@@ -23,6 +23,8 @@
 ## 开始
 
 1. 复制 `extensions/com.example.hello/`，改掉目录名和 `manifest.json` 里的 `id`、`name`、`description`、`author`、`icon`。
+   图标放一张正方形 PNG（推荐 256×256，128–1024 像素，不超过 64 KB），`icon` 写它的文件名（如 `icon.png`）。
+   官网扩展页和 Purrform 都显示这张图；`icon` 写 SF Symbol 名或单个字符也能用，但官网只能显示占位色块，`plugin-tool scan` 会提示。
 2. 类型定义在 `types/purrform.d.ts`（从 Purrform 主仓库同步，不要在这里修改），示例的 `tsconfig.json` 已经引用它。
 3. 有第三方依赖时，在扩展目录里 `bun add <pkg>`，并提交 `package.json` 与 `bun.lock`。CI 用 `bun install --frozen-lockfile --ignore-scripts --production` 安装，**不会运行 install 脚本**；依赖会被打进包里。
 4. 本地校验与打包（`plugin-tool` 随 npm 包 `@purrform/api` 安装，在扩展目录里用 `bunx plugin-tool …`；也可以从 Purrform 主仓库 Releases 下载）。`@purrform/api` 写在 `devDependencies` 里，CI 的 `--production` 安装不会装它，打包结果不受影响：

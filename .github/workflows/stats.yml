@@ -1,0 +1,83 @@
+# 每天刷新官网扩展页用的下载量和图标（tools/site-data.ts）。
+# 不签名、不发版本：已发布的目录和吊销列表原样复制，只重新生成 stats.json 与 icons/。
+# 近 7 / 30 天下载量靠每天一份快照相减，所以要每天跑。
+name: Website stats
+
+on:
+  schedule:
+    # 每天 04:41 UTC（避开整点）。
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 与 publish / resign / prune 共用：同一时间只有一个 Pages 写入者。
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      # 目录缺失就失败：不能部署一个没有目录的 Pages。
+      - name: Fetch published catalog
+        uses: ./.github/actions/fetch-catalog
+        with:
+          url: ${{ env.CATALOG_URL }}
+          out: dist/catalog.v1.json
+          allow-missing: "false"
+
+      - name: Copy published revocations
+        env:
+          CATALOG_URL: ${{ env.CATALOG_URL }}
+        run: |
+          set -euo pipefail
+          url="$CATALOG_URL"
+          if [[ -z "$url" ]]; then
+            owner="${GITHUB_REPOSITORY%%/*}"
+            url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/catalog.v1.json"
+          fi
+          status="$(curl -sSL --retry 3 --max-time 30 -o dist/revocations.json -w '%{http_code}' "${url%/*}/revocations.json" || true)"
+          if [[ "$status" == "404" ]]; then
+            rm -f dist/revocations.json
+          elif [[ "$status" != "200" ]]; then
+            echo "::error::could not download revocations.json (HTTP ${status:-none})"; exit 1
+          else
+            jq -e '.format == "purrform.revocations.v1"' dist/revocations.json > /dev/null
+          fi
+
+      - name: Stage website data
+        uses: ./.github/actions/site-data
+        with:
+          catalog-url: ${{ env.CATALOG_URL }}
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

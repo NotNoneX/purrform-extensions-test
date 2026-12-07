@@ -1,0 +1,37 @@
+name: Website data
+description: >
+  Writes dist/stats.json and dist/icons/ for the Purrform website's extension
+  page from dist/catalog.v1.json (tools/site-data.ts). Reads the previously
+  published stats.json for the download history. The data is public and
+  unsigned; a failure here leaves the website without fresh counts but never
+  blocks the catalog. Needs bun on PATH and dist/catalog.v1.json in place.
+inputs:
+  catalog-url:
+    description: Published catalog URL; stats.json is read from the same directory. Empty means GitHub Pages.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        CATALOG_URL: ${{ inputs.catalog-url }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        url="$CATALOG_URL"
+        if [[ -z "$url" ]]; then
+          owner="${GITHUB_REPOSITORY%%/*}"
+          url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/catalog.v1.json"
+        fi
+        previous="${RUNNER_TEMP}/previous.stats.json"
+        status="$(curl -sSL --retry 3 --max-time 30 -o "$previous" -w '%{http_code}' "${url%/*}/stats.json" || true)"
+        args=(--catalog dist/catalog.v1.json --repository "$GITHUB_REPOSITORY" --out dist)
+        if [[ "$status" == "200" ]]; then
+          args+=(--previous "$previous")
+        else
+          echo "::notice::no previous stats.json (HTTP ${status:-none}); download history starts today"
+        fi
+        if ! bun tools/site-data.ts "${args[@]}"; then
+          echo "::warning::website data could not be built; the catalog is published without it"
+          rm -rf dist/icons dist/stats.json
+        fi

@@ -1,8 +1,9 @@
 name: Build and sign catalog
 description: >
   Builds the next catalog index from the published catalog plus new packages,
-  signs it with the community key and stages dist/ (catalog.v1.json and the
-  committed, master-signed revocations.json) for GitHub Pages.
+  signs it with the community key and stages dist/ (catalog.v1.json, the
+  committed, master-signed revocations.json, and the website data from
+  site-data) for GitHub Pages.
   Needs bun and license-tool on PATH.
 inputs:
   signing-key:
@@ -92,3 +93,7 @@ runs:
           echo "::warning::revocations/revocations.json is missing; dist/ ships without it"
         fi
         ls -l dist
+    - name: Stage website data
+      uses: ./.github/actions/site-data
+      with:
+        catalog-url: ${{ inputs.catalog-url }}
