@@ -331,9 +331,13 @@ jobs:
           test -f dist/catalog.v1.json
           test -f dist/official/catalog.v1.json
 
+      # 同一次运行里 deploy 已经上传过一份 github-pages，这里换个名字，否则 deploy-pages 会因重名失败。
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-official
           path: dist
 
       - id: deployment
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-official
