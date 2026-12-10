@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.system-stats",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "System Status", "zh-Hans": "系统状态" },
+  "description": {
+    "en": "CPU, memory, battery and network blocks for Capsules. Click one to open Activity Monitor or Battery settings.",
+    "zh-Hans": "积木胶囊里的 CPU、内存、电池、网络积木。点一下打开活动监视器或电池设置。"
+  },
+  "author": "Purrform",
+  "icon": "gauge.with.dots.needle.33percent",
+  "permissions": ["launch_app"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "stats",
+        "title": { "en": "System Status", "zh-Hans": "系统状态" },
+        "icon": "gauge.with.dots.needle.33percent",
+        "handler": "sample",
+        "mode": "capsule",
+        "interval_seconds": 2,
+        "blocks": [
+          { "id": "cpu", "title": { "en": "CPU", "zh-Hans": "CPU" }, "icon": "cpu" },
+          { "id": "memory", "title": { "en": "Memory", "zh-Hans": "内存" }, "icon": "memorychip" },
+          { "id": "battery", "title": { "en": "Battery", "zh-Hans": "电池" }, "icon": "battery.75percent" },
+          { "id": "network", "title": { "en": "Network", "zh-Hans": "网络" }, "icon": "arrow.up.arrow.down" }
+        ]
+      }
+    ]
+  }
+}

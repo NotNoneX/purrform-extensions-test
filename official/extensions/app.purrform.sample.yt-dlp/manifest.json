@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.yt-dlp",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "yt-dlp",
+    "zh-Hans": "yt-dlp"
+  },
+  "description": {
+    "en": "Download a video or its audio with the yt-dlp already on this Mac, with pause, cancel and a menu bar progress item",
+    "zh-Hans": "用本机已安装的 yt-dlp 下载视频或音频，可暂停、取消，并在菜单栏看进度"
+  },
+  "author": "Purrform",
+  "icon": "arrow.down.circle",
+  "permissions": [
+    "write_clipboard"
+  ],
+  "declares": {
+    "processes": true,
+    "files": [
+      "~/Downloads"
+    ]
+  },
+  "contributes": {
+    "settings": [
+      {
+        "key": "cookies",
+        "kind": "choice",
+        "title": {
+          "en": "Browser cookies",
+          "zh-Hans": "浏览器 Cookie"
+        },
+        "description": {
+          "en": "Read the session of a browser you are signed in to. macOS does not let an extension read another app's data, so this fails on macOS; use the cookie file below instead.",
+          "zh-Hans": "读取浏览器里已登录的会话。macOS 不允许扩展读取其他应用的数据，所以在这里通常读不到；请改用下面的 Cookie 文件。"
+        },
+        "default_value": "none",
+        "choices": [
+          {
+            "value": "none",
+            "title": {
+              "en": "None",
+              "zh-Hans": "不使用"
+            }
+          },
+          {
+            "value": "safari",
+            "title": {
+              "en": "Safari",
+              "zh-Hans": "Safari"
+            }
+          },
+          {
+            "value": "chrome",
+            "title": {
+              "en": "Chrome",
+              "zh-Hans": "Chrome"
+            }
+          },
+          {
+            "value": "edge",
+            "title": {
+              "en": "Edge",
+              "zh-Hans": "Edge"
+            }
+          },
+          {
+            "value": "brave",
+            "title": {
+              "en": "Brave",
+              "zh-Hans": "Brave"
+            }
+          },
+          {
+            "value": "firefox",
+            "title": {
+              "en": "Firefox",
+              "zh-Hans": "Firefox"
+            }
+          },
+          {
+            "value": "chromium",
+            "title": {
+              "en": "Chromium",
+              "zh-Hans": "Chromium"
+            }
+          },
+          {
+            "value": "opera",
+            "title": {
+              "en": "Opera",
+              "zh-Hans": "Opera"
+            }
+          },
+          {
+            "value": "vivaldi",
+            "title": {
+              "en": "Vivaldi",
+              "zh-Hans": "Vivaldi"
+            }
+          }
+        ]
+      },
+      {
+        "key": "cookies_file",
+        "kind": "string",
+        "title": {
+          "en": "Cookie file",
+          "zh-Hans": "Cookie 文件"
+        },
+        "description": {
+          "en": "Path to a cookies.txt exported from your browser, for videos that need an account. Sign in to YouTube before exporting: a visitor-only export is refused as if it were signed out. ~ is allowed.",
+          "zh-Hans": "浏览器导出的 cookies.txt 路径，用于需要账号的视频。导出前请确认浏览器已经登录 YouTube——只导出访客 Cookie 时 YouTube 仍会要求登录。可以用 ~ 开头的路径。"
+        },
+        "default_value": ""
+      },
+      {
+        "key": "remux",
+        "kind": "bool",
+        "title": {
+          "en": "Convert to MP4",
+          "zh-Hans": "转成 MP4"
+        },
+        "description": {
+          "en": "Remux the result to MP4 with ffmpeg, which QuickTime plays more reliably than WebM. Needs ffmpeg installed.",
+          "zh-Hans": "用 ffmpeg 把结果封装成 MP4，比 WebM 更容易在 QuickTime 里播放。需要先安装 ffmpeg。"
+        },
+        "default_value": "false"
+      },
+      {
+        "key": "concurrent",
+        "kind": "number",
+        "title": {
+          "en": "Downloads at once",
+          "zh-Hans": "同时下载数"
+        },
+        "description": {
+          "en": "How many downloads may run together. The rest wait in the list and start on their own.",
+          "zh-Hans": "同时进行几个下载。其余的排队，前面的完成或取消后会自动开始。"
+        },
+        "default_value": "2"
+      }
+    ],
+    "commands": [
+      {
+        "id": "download",
+        "title": {
+          "en": "Download with yt-dlp",
+          "zh-Hans": "用 yt-dlp 下载"
+        },
+        "subtitle": {
+          "en": "Paste an https link",
+          "zh-Hans": "贴上 https 链接"
+        },
+        "keywords": [
+          "download",
+          "video",
+          "audio",
+          "下载",
+          "视频",
+          "音频"
+        ],
+        "icon": "arrow.down.circle",
+        "handler": "download",
+        "mode": "view",
+        "root_search": true,
+        "refresh_seconds": 1
+      },
+      {
+        "id": "downloads",
+        "title": {
+          "en": "Downloads",
+          "zh-Hans": "下载记录"
+        },
+        "subtitle": {
+          "en": "Progress, pause, cancel",
+          "zh-Hans": "进度、暂停、取消"
+        },
+        "keywords": [
+          "downloads",
+          "progress",
+          "下载",
+          "进度"
+        ],
+        "icon": "arrow.down.circle",
+        "handler": "downloads",
+        "mode": "view",
+        "refresh_seconds": 1
+      },
+      {
+        "id": "menu",
+        "title": {
+          "en": "yt-dlp",
+          "zh-Hans": "yt-dlp"
+        },
+        "subtitle": {
+          "en": "Download progress in the menu bar",
+          "zh-Hans": "在菜单栏显示下载进度"
+        },
+        "icon": "arrow.down.circle",
+        "handler": "menu",
+        "mode": "menu_bar",
+        "interval_seconds": 2
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.encode",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "Encode", "zh-Hans": "编码" },
+  "description": {
+    "en": "Colors, timestamps, Base64, URL encoding and SHA-256",
+    "zh-Hans": "颜色、时间戳、Base64、URL 编码和 SHA-256"
+  },
+  "author": "Purrform",
+  "icon": "number",
+  "permissions": ["write_clipboard", "insert_text"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "convert",
+        "title": { "en": "Convert", "zh-Hans": "转换" },
+        "subtitle": { "en": "Color, time, Base64 or URL", "zh-Hans": "颜色、时间、Base64 或 URL" },
+        "keywords": ["base64", "hash", "color", "编码", "颜色", "时间戳"],
+        "icon": "number",
+        "handler": "inspect",
+        "mode": "view",
+        "root_search": true
+      },
+      {
+        "id": "uuid",
+        "title": { "en": "New UUID", "zh-Hans": "新的 UUID" },
+        "keywords": ["uuid", "guid"],
+        "icon": "number",
+        "handler": "uuid"
+      }
+    ]
+  }
+}

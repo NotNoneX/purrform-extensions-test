@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.processes",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "Processes", "zh-Hans": "进程" },
+  "description": {
+    "en": "Find a process by app and quit it. This app cannot be quit here",
+    "zh-Hans": "按所属 App 查找进程并结束。本应用不能在这里结束"
+  },
+  "author": "Purrform",
+  "icon": "memorychip",
+  "permissions": ["notifications"],
+  "declares": { "processes": true },
+  "contributes": {
+    "commands": [
+      {
+        "id": "list",
+        "title": { "en": "Quit Process", "zh-Hans": "结束进程" },
+        "subtitle": { "en": "Labeled by app. This app cannot be quit", "zh-Hans": "标出所属 App，本应用不能结束" },
+        "keywords": ["kill", "process", "进程", "结束"],
+        "icon": "memorychip",
+        "handler": "list",
+        "mode": "view"
+      }
+    ]
+  }
+}

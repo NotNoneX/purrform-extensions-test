@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.emoji",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "Emoji", "zh-Hans": "表情" },
+  "description": {
+    "en": "Search an emoji by name and copy it",
+    "zh-Hans": "按名字搜索表情并复制"
+  },
+  "author": "Purrform",
+  "icon": "face.smiling",
+  "permissions": ["write_clipboard", "insert_text"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "find",
+        "title": { "en": "Search Emoji", "zh-Hans": "搜索表情" },
+        "subtitle": { "en": "Appears as you type a name", "zh-Hans": "输入名字时直接出现" },
+        "keywords": ["emoji", "表情", "符号"],
+        "icon": "face.smiling",
+        "handler": "find",
+        "mode": "view",
+        "root_search": true
+      }
+    ]
+  }
+}

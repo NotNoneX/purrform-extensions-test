@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.input-hints",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "Input Hints", "zh-Hans": "输入提示" },
+  "description": {
+    "en": "Shows the current input source and pops out when you switch. Shows Caps Lock, Hyper and modifier keys that seem stuck; click a stuck key to release it.",
+    "zh-Hans": "显示当前输入法，切换时弹出提示；显示大写锁定、Hyper 和似乎卡住的修饰键，点一下松开卡住的键。"
+  },
+  "author": "Purrform",
+  "icon": "keyboard",
+  "permissions": ["input_state", "capsule_notice", "send_keys"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "hints",
+        "title": { "en": "Input Hints", "zh-Hans": "输入提示" },
+        "icon": "keyboard",
+        "handler": "show",
+        "mode": "capsule",
+        "blocks": [
+          { "id": "input", "title": { "en": "Input Source", "zh-Hans": "输入法" }, "icon": "character.cursor.ibeam", "default": true },
+          { "id": "modifiers", "title": { "en": "Modifier Keys", "zh-Hans": "修饰键" }, "icon": "command", "default": true }
+        ]
+      }
+    ],
+    "events": [
+      { "on": "input_source_changed", "handler": "inputChanged" },
+      { "on": "modifiers_changed", "handler": "modifiersChanged" }
+    ]
+  }
+}
