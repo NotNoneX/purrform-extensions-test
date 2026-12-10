@@ -9,3 +9,6 @@
 
 # An extension author may be added as a co-owner of their own directory, e.g.
 # /extensions/com.example.hello/ @example-author @NotNoneX
+
+# Official extensions and actions. Repository owner only.
+/official/ @NotNoneX

@@ -1,10 +1,12 @@
 # 投稿指南
 
-本仓库收录 Purrform 的社区启动器扩展、划词动作和主题。合并后由工作流自动打包、发布到 GitHub Releases，并写入签名的社区目录，用户在 Purrform 里即可安装。
+本仓库收录 Purrform 的社区扩展、划词动作和主题。合并后由工作流自动打包、发布到 GitHub Releases，并写入签名的社区目录，用户在 Purrform 里即可安装。
+
+`official/` 只放 Purrform 自己的官方扩展，不接受社区投稿。社区 PR 不要改这个目录，也不要使用 `app.purrform.` 开头的 id。
 
 ## 基本规则
 
-- **一个 PR 只改一个扩展目录**，且只能包含该目录内允许的文件（见下文）。`check.yml` 会拒绝同时改多个扩展、或改到目录外的 PR。仓库本身（`.github/`、`tools/`、`docs/`）的修改请单独提 PR。
+- **一个 PR 只改一个扩展目录**，且只能包含该目录内允许的文件（见下文）。`check.yml` 会拒绝同时改多个扩展、或改到目录外的 PR，也会拒绝社区目录和 `official/` 混在同一次 PR 里。仓库本身（`.github/`、`tools/`、`docs/`）的修改请单独提 PR。
 - `id` 全局唯一，使用反向域名（至少 3 段，每段 `[a-z0-9-]`，总长不超过 120），例如 `com.example.weather`。目录名必须等于 `id`。`app.purrform.*` 为官方保留，不接受。
 - 每次更新都必须提升 `version`（`MAJOR.MINOR.PATCH`，可带 `-pre` 后缀），且高于目录里已发布的版本。已发布的版本不会被覆盖或重新发布。
 - `name`、`description` 同时提供 `en` 和 `zh-Hans`；用户可见的文案不要硬编码在一种语言里，按 `context.locale` 选择。
@@ -14,7 +16,7 @@
 
 | 类型 | 目录 | 清单 | 产物 |
 | --- | --- | --- | --- |
-| 启动器扩展 | `extensions/<id>/` | `manifest.json`（`contributes.commands` 等） | `.purrext` |
+| 扩展 | `extensions/<id>/` | `manifest.json`（`contributes.commands` 等） | `.purrext` |
 | 划词动作 | `actions/<id>/` | `manifest.json`（`contributes.selection`） | `.purrpop` |
 | 主题 | `themes/<id>/` | `theme.json` | `.purrtheme` |
 

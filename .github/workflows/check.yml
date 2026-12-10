@@ -42,7 +42,9 @@ jobs:
           set -euo pipefail
           projects="$(bun tools/changed.ts --mode pr --base "$BASE_SHA" --head HEAD)"
           dirs="$(jq -r '.[].dir' <<< "$projects" | tr '\n' ' ')"
+          official="$(jq -r 'if length == 0 then "false" else (.[0].official | tostring) end' <<< "$projects")"
           echo "dirs=${dirs% }" >> "$GITHUB_OUTPUT"
+          echo "official=${official}" >> "$GITHUB_OUTPUT"
           if [[ -z "$dirs" ]]; then
             echo "Repository change only; no extension to pack." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -60,7 +62,8 @@ jobs:
         if: steps.changed.outputs.dirs != ''
         uses: ./.github/actions/fetch-catalog
         with:
-          url: ${{ env.CATALOG_URL }}
+          kind: ${{ steps.changed.outputs.official == 'true' && 'official' || 'community' }}
+          url: ${{ steps.changed.outputs.official == 'true' && env.OFFICIAL_CATALOG_URL || steps.changed.outputs.official != 'true' && env.CATALOG_URL || '' }}
           out: ${{ runner.temp }}/catalog.v1.json
           allow-missing: "true"
 
@@ -71,7 +74,7 @@ jobs:
           dirs: ${{ steps.changed.outputs.dirs }}
           out: ${{ runner.temp }}/packages
           catalog: ${{ steps.catalog.outputs.found == 'true' && format('{0}/catalog.v1.json', runner.temp) || '' }}
-          public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
+          public-key: ${{ steps.changed.outputs.official == 'true' && env.OFFICIAL_CATALOG_PUBLIC_KEY || steps.changed.outputs.official != 'true' && env.COMMUNITY_CATALOG_PUBLIC_KEY || '' }}
 
       - name: Permission summary
         if: steps.changed.outputs.dirs != ''

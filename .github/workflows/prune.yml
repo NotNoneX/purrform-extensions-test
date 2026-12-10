@@ -1,6 +1,6 @@
-# 每月清理。删掉已发布目录不再指向的 Release（及其标签），
+# 每月清理。删掉两份已发布目录都不再指向的 Release（及其标签），
 # 例如掉出「每个 id 保留最近 3 个」窗口的版本，或被 publish.yml 的
-# `drop` 输入下架的 id。手动运行默认演练；定时任务才会真删。
+# `drop` 输入下架的 id。官方目录还没有发布时不参与。手动运行默认演练；定时任务才会真删。
 name: Prune releases
 
 on:
@@ -48,11 +48,20 @@ jobs:
           out: ${{ runner.temp }}/catalog.v1.json
           allow-missing: "false"
 
+      - name: Fetch published official catalog
+        uses: ./.github/actions/fetch-catalog
+        with:
+          kind: official
+          url: ${{ env.OFFICIAL_CATALOG_URL }}
+          out: ${{ runner.temp }}/official.catalog.v1.json
+          allow-missing: "true"
+
       - name: Delete unreferenced releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           CATALOG: ${{ runner.temp }}/catalog.v1.json
+          OFFICIAL: ${{ runner.temp }}/official.catalog.v1.json
           # 定时运行没有输入；它们会真的删除。
           DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry-run || false }}
         run: |
@@ -60,6 +69,12 @@ jobs:
           args=(--catalog "$CATALOG")
           if [[ -n "$COMMUNITY_CATALOG_PUBLIC_KEY" ]]; then args+=(--public-key "$COMMUNITY_CATALOG_PUBLIC_KEY"); fi
           bun tools/referenced-tags.ts "${args[@]}" > "${RUNNER_TEMP}/keep.txt"
+          if [[ -f "$OFFICIAL" ]]; then
+            oargs=(--catalog "$OFFICIAL")
+            if [[ -n "$OFFICIAL_CATALOG_PUBLIC_KEY" ]]; then oargs+=(--public-key "$OFFICIAL_CATALOG_PUBLIC_KEY"); fi
+            bun tools/referenced-tags.ts "${oargs[@]}" >> "${RUNNER_TEMP}/keep.txt"
+            sort -u "${RUNNER_TEMP}/keep.txt" -o "${RUNNER_TEMP}/keep.txt"
+          fi
           if [[ ! -s "${RUNNER_TEMP}/keep.txt" ]]; then
             echo "::error::the catalog references no release; refusing to prune"; exit 1
           fi

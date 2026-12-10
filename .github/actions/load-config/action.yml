@@ -15,8 +15,8 @@ runs:
           case "$key" in
             PURRFORM_TOOL_REPO) pattern='^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$' ;;
             PURRFORM_TOOL_VERSION) pattern='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' ;;
-            CATALOG_URL) pattern='^(https://[A-Za-z0-9./_~-]+)?$' ;;
-            COMMUNITY_CATALOG_PUBLIC_KEY) pattern='^([A-Za-z0-9_-]{43})?$' ;;
+            CATALOG_URL|OFFICIAL_CATALOG_URL) pattern='^(https://[A-Za-z0-9./_~-]+)?$' ;;
+            COMMUNITY_CATALOG_PUBLIC_KEY|OFFICIAL_CATALOG_PUBLIC_KEY) pattern='^([A-Za-z0-9_-]{43})?$' ;;
             *) echo "::error::.github/config.env: unknown key ${key}"; exit 1 ;;
           esac
           if [[ ! "$value" =~ $pattern ]]; then

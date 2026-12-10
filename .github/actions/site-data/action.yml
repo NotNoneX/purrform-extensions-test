@@ -1,31 +1,50 @@
 name: Website data
 description: >
-  Writes dist/stats.json and dist/icons/ for the Purrform website's extension
-  page from dist/catalog.v1.json (tools/site-data.ts). Reads the previously
-  published stats.json for the download history. The data is public and
-  unsigned; a failure here leaves the website without fresh counts but never
-  blocks the catalog. Needs bun on PATH and dist/catalog.v1.json in place.
+  Writes stats.json and icons/ for the Purrform website from a catalog
+  (tools/site-data.ts). Reads the previously published stats.json beside that
+  catalog for the download history. The data is public and unsigned; a failure
+  here leaves the website without fresh counts but never blocks the catalog.
+  Needs bun on PATH. Icon paths stay icons/<id>@<version>.png, resolved
+  against the catalog URL (official files live under dist/official/).
 inputs:
   catalog-url:
-    description: Published catalog URL; stats.json is read from the same directory. Empty means GitHub Pages.
+    description: Published catalog URL; stats.json is read from the same directory. Empty means the Pages URL for kind.
     default: ""
+  catalog-file:
+    description: Local catalog to read.
+    default: dist/catalog.v1.json
+  out:
+    description: Directory for stats.json and icons/.
+    default: dist
+  kind:
+    description: community (default) or official. Selects the default catalog URL when catalog-url is empty.
+    default: community
 runs:
   using: composite
   steps:
     - shell: bash
       env:
         CATALOG_URL: ${{ inputs.catalog-url }}
+        CATALOG_FILE: ${{ inputs.catalog-file }}
+        OUT: ${{ inputs.out }}
+        KIND: ${{ inputs.kind }}
         GH_TOKEN: ${{ github.token }}
       run: |
         set -euo pipefail
         url="$CATALOG_URL"
         if [[ -z "$url" ]]; then
           owner="${GITHUB_REPOSITORY%%/*}"
-          url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/catalog.v1.json"
+          suffix="catalog.v1.json"
+          if [[ "$KIND" == "official" ]]; then
+            suffix="official/catalog.v1.json"
+          elif [[ "$KIND" != "community" ]]; then
+            echo "::error::kind must be community or official"; exit 1
+          fi
+          url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/${suffix}"
         fi
-        previous="${RUNNER_TEMP}/previous.stats.json"
+        previous="${RUNNER_TEMP}/previous-${KIND}.stats.json"
         status="$(curl -sSL --retry 3 --max-time 30 -o "$previous" -w '%{http_code}' "${url%/*}/stats.json" || true)"
-        args=(--catalog dist/catalog.v1.json --repository "$GITHUB_REPOSITORY" --out dist)
+        args=(--catalog "$CATALOG_FILE" --repository "$GITHUB_REPOSITORY" --out "$OUT")
         if [[ "$status" == "200" ]]; then
           args+=(--previous "$previous")
         else
@@ -33,5 +52,5 @@ runs:
         fi
         if ! bun tools/site-data.ts "${args[@]}"; then
           echo "::warning::website data could not be built; the catalog is published without it"
-          rm -rf dist/icons dist/stats.json
+          rm -rf "${OUT}/icons" "${OUT}/stats.json"
         fi

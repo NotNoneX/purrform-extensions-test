@@ -20,7 +20,7 @@ body:
     attributes:
       label: 类型
       options:
-        - 启动器扩展（extensions/，.purrext）
+        - 扩展（extensions/，.purrext）
         - 划词动作（actions/，.purrpop）
         - 主题（themes/，.purrtheme）
     validations:

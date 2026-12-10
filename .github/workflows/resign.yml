@@ -1,5 +1,9 @@
-# 每周重签。用已发布目录重建，序号 + 1、过期时间重新算 30 天，
-# 不发新 Release，这样一段时间没有合并时，客户端也不会看到过期目录。
+# 每周重签。用已发布目录重建，序号 + 1、过期时间重新计算，
+# 不发新 Release。社区目录 30 天；官方目录 120 天。
+# 官方作业在 Environment official-catalog 里，要主人批准。
+# 还没有官方目录时不申请批准（探测为 404 就跳过）。
+# 提前量按 30 天算：主仓库 catalog-status 的默认 --warn-days。
+# 120 天寿命下，批准晚两周也不会撞上过期。
 name: Re-sign catalog
 
 on:
@@ -15,8 +19,27 @@ concurrency:
   group: publish
   cancel-in-progress: false
 
-
 jobs:
+  probe-official:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      found: ${{ steps.probe.outputs.found }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - id: probe
+        uses: ./.github/actions/fetch-catalog
+        with:
+          kind: official
+          url: ${{ env.OFFICIAL_CATALOG_URL }}
+          out: ${{ runner.temp }}/official.catalog.v1.json
+          allow-missing: "true"
+
   sign:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -40,18 +63,62 @@ jobs:
           tools: license-tool
 
       # 没有包：build-catalog 只重新签发原有条目。
-      # allow-missing 保持 false，目录缺失就失败，而不是
-      # 发布一个空目录。
+      # allow-missing 保持 false，目录缺失就失败，而不是发布一个空目录。
       - name: Build and sign catalog
         uses: ./.github/actions/build-catalog
         with:
+          kind: community
           signing-key: ${{ secrets.COMMUNITY_CATALOG_KEY }}
           public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
           catalog-url: ${{ env.CATALOG_URL }}
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
+          name: pages-community
           path: dist
+          retention-days: 90
+          if-no-files-found: error
+
+  sign-official:
+    needs: probe-official
+    if: needs.probe-official.outputs.found == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: official-catalog
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install license-tool
+        uses: ./.github/actions/purrform-tools
+        with:
+          repository: ${{ env.PURRFORM_TOOL_REPO }}
+          version: ${{ env.PURRFORM_TOOL_VERSION }}
+          tools: license-tool
+
+      # 探测已经看到目录。这里不允许缺失，避免签出空目录。
+      - name: Build and sign official catalog
+        uses: ./.github/actions/build-catalog
+        with:
+          kind: official
+          signing-key: ${{ secrets.OFFICIAL_CATALOG_KEY }}
+          public-key: ${{ env.OFFICIAL_CATALOG_PUBLIC_KEY }}
+          catalog-url: ${{ env.OFFICIAL_CATALOG_URL }}
+          allow-missing: "false"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages-official
+          path: dist/official
+          retention-days: 90
+          if-no-files-found: error
 
   deploy:
     needs: sign
@@ -64,5 +131,67 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages-community
+          path: dist
+
+      - name: Keep the published official catalog
+        run: |
+          set -euo pipefail
+          url="${OFFICIAL_CATALOG_URL}"
+          if [[ -z "$url" ]]; then
+            owner="${GITHUB_REPOSITORY%%/*}"
+            url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/official/catalog.v1.json"
+          fi
+          bash .github/scripts/preserve-pages.sh "$url" dist/official/catalog.v1.json true
+
+      - name: Check site root
+        run: test -f dist/catalog.v1.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  deploy-official:
+    needs: [sign-official, deploy]
+    if: needs.sign-official.result == 'success' && needs.deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages-community
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages-official
+          path: dist/official
+
+      - name: Check both catalogs
+        run: |
+          test -f dist/catalog.v1.json
+          test -f dist/official/catalog.v1.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
       - id: deployment
         uses: actions/deploy-pages@v5
