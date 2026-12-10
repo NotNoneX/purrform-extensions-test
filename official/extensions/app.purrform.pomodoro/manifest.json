@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.pomodoro",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "Pomodoro Block", "zh-Hans": "番茄钟积木" },
+  "description": {
+    "en": "A pomodoro timer as a Capsules block: click to start, pause or resume. When focus ends the block pops out and the break starts. Another block counts today's focus runs.",
+    "zh-Hans": "积木胶囊里的番茄钟：点一下开始、暂停、继续。专注结束时积木自己弹出来，接着开始休息。另一块积木数今天完成了几个。"
+  },
+  "author": "Purrform",
+  "icon": "timer",
+  "permissions": ["capsule_notice"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "pomodoro",
+        "title": { "en": "Pomodoro", "zh-Hans": "番茄钟" },
+        "icon": "timer",
+        "handler": "render",
+        "mode": "capsule",
+        "interval_seconds": 2,
+        "blocks": [
+          { "id": "timer", "title": { "en": "Pomodoro", "zh-Hans": "番茄钟" }, "icon": "timer", "default": true },
+          { "id": "today", "title": { "en": "Today", "zh-Hans": "今天" }, "icon": "checkmark.circle" }
+        ]
+      },
+      {
+        "id": "start",
+        "title": { "en": "Pomodoro: Start Focus", "zh-Hans": "番茄钟：开始专注" },
+        "keywords": ["pomodoro", "focus", "番茄", "专注"],
+        "icon": "play.circle",
+        "handler": "startFocus"
+      },
+      {
+        "id": "reset",
+        "title": { "en": "Pomodoro: Reset", "zh-Hans": "番茄钟：重置" },
+        "keywords": ["pomodoro", "reset", "番茄", "重置"],
+        "icon": "arrow.counterclockwise",
+        "handler": "reset"
+      }
+    ],
+    "settings": [
+      {
+        "key": "focus_minutes",
+        "kind": "number",
+        "title": { "en": "Focus minutes", "zh-Hans": "专注分钟" },
+        "description": { "en": "1–120", "zh-Hans": "1–120" },
+        "default_value": "25"
+      },
+      {
+        "key": "rest_minutes",
+        "kind": "number",
+        "title": { "en": "Break minutes", "zh-Hans": "休息分钟" },
+        "description": { "en": "1–60", "zh-Hans": "1–60" },
+        "default_value": "5"
+      },
+      {
+        "key": "auto_rest",
+        "kind": "bool",
+        "title": { "en": "Start the break when focus ends", "zh-Hans": "专注结束后自动开始休息" },
+        "default_value": "true"
+      }
+    ]
+  }
+}

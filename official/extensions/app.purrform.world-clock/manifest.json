@@ -1,0 +1,525 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.world-clock",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "World Clock",
+    "zh-Hans": "世界时钟"
+  },
+  "description": {
+    "en": "Up to three Capsules blocks with a city and its local time. The time turns yellow on the day before yours and blue on the day after. Click to open Clock.",
+    "zh-Hans": "积木胶囊里最多三块时钟，上面城市、下面当地时间。比你这里早一天时时间变黄，晚一天变蓝。点一下打开「时钟」。"
+  },
+  "author": "Purrform",
+  "icon": "globe",
+  "permissions": [
+    "launch_app"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "clocks",
+        "title": {
+          "en": "World Clock",
+          "zh-Hans": "世界时钟"
+        },
+        "icon": "globe",
+        "handler": "render",
+        "mode": "capsule",
+        "interval_seconds": 10,
+        "blocks": [
+          {
+            "id": "clock1",
+            "title": {
+              "en": "Clock 1",
+              "zh-Hans": "时钟 1"
+            },
+            "icon": "globe",
+            "default": true
+          },
+          {
+            "id": "clock2",
+            "title": {
+              "en": "Clock 2",
+              "zh-Hans": "时钟 2"
+            },
+            "icon": "globe"
+          },
+          {
+            "id": "clock3",
+            "title": {
+              "en": "Clock 3",
+              "zh-Hans": "时钟 3"
+            },
+            "icon": "globe"
+          }
+        ]
+      }
+    ],
+    "settings": [
+      {
+        "key": "city1",
+        "kind": "choice",
+        "title": {
+          "en": "Clock 1",
+          "zh-Hans": "时钟 1"
+        },
+        "default_value": "Asia/Tokyo",
+        "choices": [
+          {
+            "value": "Asia/Tokyo",
+            "title": {
+              "en": "Tokyo",
+              "zh-Hans": "东京"
+            }
+          },
+          {
+            "value": "Asia/Seoul",
+            "title": {
+              "en": "Seoul",
+              "zh-Hans": "首尔"
+            }
+          },
+          {
+            "value": "Asia/Shanghai",
+            "title": {
+              "en": "Beijing / Shanghai",
+              "zh-Hans": "北京 / 上海"
+            }
+          },
+          {
+            "value": "Asia/Hong_Kong",
+            "title": {
+              "en": "Hong Kong",
+              "zh-Hans": "香港"
+            }
+          },
+          {
+            "value": "Asia/Singapore",
+            "title": {
+              "en": "Singapore",
+              "zh-Hans": "新加坡"
+            }
+          },
+          {
+            "value": "Asia/Kolkata",
+            "title": {
+              "en": "New Delhi / Mumbai",
+              "zh-Hans": "新德里 / 孟买"
+            }
+          },
+          {
+            "value": "Asia/Dubai",
+            "title": {
+              "en": "Dubai",
+              "zh-Hans": "迪拜"
+            }
+          },
+          {
+            "value": "Europe/Berlin",
+            "title": {
+              "en": "Berlin",
+              "zh-Hans": "柏林"
+            }
+          },
+          {
+            "value": "Europe/Paris",
+            "title": {
+              "en": "Paris",
+              "zh-Hans": "巴黎"
+            }
+          },
+          {
+            "value": "Europe/London",
+            "title": {
+              "en": "London",
+              "zh-Hans": "伦敦"
+            }
+          },
+          {
+            "value": "UTC",
+            "title": {
+              "en": "Coordinated Universal Time (UTC)",
+              "zh-Hans": "协调世界时（UTC）"
+            }
+          },
+          {
+            "value": "America/Sao_Paulo",
+            "title": {
+              "en": "São Paulo",
+              "zh-Hans": "圣保罗"
+            }
+          },
+          {
+            "value": "America/New_York",
+            "title": {
+              "en": "New York",
+              "zh-Hans": "纽约"
+            }
+          },
+          {
+            "value": "America/Chicago",
+            "title": {
+              "en": "Chicago",
+              "zh-Hans": "芝加哥"
+            }
+          },
+          {
+            "value": "America/Denver",
+            "title": {
+              "en": "Denver",
+              "zh-Hans": "丹佛"
+            }
+          },
+          {
+            "value": "America/Los_Angeles",
+            "title": {
+              "en": "Los Angeles / San Francisco",
+              "zh-Hans": "洛杉矶 / 旧金山"
+            }
+          },
+          {
+            "value": "Pacific/Honolulu",
+            "title": {
+              "en": "Honolulu",
+              "zh-Hans": "檀香山"
+            }
+          },
+          {
+            "value": "Pacific/Auckland",
+            "title": {
+              "en": "Auckland",
+              "zh-Hans": "奥克兰"
+            }
+          },
+          {
+            "value": "Australia/Sydney",
+            "title": {
+              "en": "Sydney",
+              "zh-Hans": "悉尼"
+            }
+          },
+          {
+            "value": "Australia/Perth",
+            "title": {
+              "en": "Perth",
+              "zh-Hans": "珀斯"
+            }
+          }
+        ]
+      },
+      {
+        "key": "city2",
+        "kind": "choice",
+        "title": {
+          "en": "Clock 2",
+          "zh-Hans": "时钟 2"
+        },
+        "default_value": "Europe/London",
+        "choices": [
+          {
+            "value": "Asia/Tokyo",
+            "title": {
+              "en": "Tokyo",
+              "zh-Hans": "东京"
+            }
+          },
+          {
+            "value": "Asia/Seoul",
+            "title": {
+              "en": "Seoul",
+              "zh-Hans": "首尔"
+            }
+          },
+          {
+            "value": "Asia/Shanghai",
+            "title": {
+              "en": "Beijing / Shanghai",
+              "zh-Hans": "北京 / 上海"
+            }
+          },
+          {
+            "value": "Asia/Hong_Kong",
+            "title": {
+              "en": "Hong Kong",
+              "zh-Hans": "香港"
+            }
+          },
+          {
+            "value": "Asia/Singapore",
+            "title": {
+              "en": "Singapore",
+              "zh-Hans": "新加坡"
+            }
+          },
+          {
+            "value": "Asia/Kolkata",
+            "title": {
+              "en": "New Delhi / Mumbai",
+              "zh-Hans": "新德里 / 孟买"
+            }
+          },
+          {
+            "value": "Asia/Dubai",
+            "title": {
+              "en": "Dubai",
+              "zh-Hans": "迪拜"
+            }
+          },
+          {
+            "value": "Europe/Berlin",
+            "title": {
+              "en": "Berlin",
+              "zh-Hans": "柏林"
+            }
+          },
+          {
+            "value": "Europe/Paris",
+            "title": {
+              "en": "Paris",
+              "zh-Hans": "巴黎"
+            }
+          },
+          {
+            "value": "Europe/London",
+            "title": {
+              "en": "London",
+              "zh-Hans": "伦敦"
+            }
+          },
+          {
+            "value": "UTC",
+            "title": {
+              "en": "Coordinated Universal Time (UTC)",
+              "zh-Hans": "协调世界时（UTC）"
+            }
+          },
+          {
+            "value": "America/Sao_Paulo",
+            "title": {
+              "en": "São Paulo",
+              "zh-Hans": "圣保罗"
+            }
+          },
+          {
+            "value": "America/New_York",
+            "title": {
+              "en": "New York",
+              "zh-Hans": "纽约"
+            }
+          },
+          {
+            "value": "America/Chicago",
+            "title": {
+              "en": "Chicago",
+              "zh-Hans": "芝加哥"
+            }
+          },
+          {
+            "value": "America/Denver",
+            "title": {
+              "en": "Denver",
+              "zh-Hans": "丹佛"
+            }
+          },
+          {
+            "value": "America/Los_Angeles",
+            "title": {
+              "en": "Los Angeles / San Francisco",
+              "zh-Hans": "洛杉矶 / 旧金山"
+            }
+          },
+          {
+            "value": "Pacific/Honolulu",
+            "title": {
+              "en": "Honolulu",
+              "zh-Hans": "檀香山"
+            }
+          },
+          {
+            "value": "Pacific/Auckland",
+            "title": {
+              "en": "Auckland",
+              "zh-Hans": "奥克兰"
+            }
+          },
+          {
+            "value": "Australia/Sydney",
+            "title": {
+              "en": "Sydney",
+              "zh-Hans": "悉尼"
+            }
+          },
+          {
+            "value": "Australia/Perth",
+            "title": {
+              "en": "Perth",
+              "zh-Hans": "珀斯"
+            }
+          }
+        ]
+      },
+      {
+        "key": "city3",
+        "kind": "choice",
+        "title": {
+          "en": "Clock 3",
+          "zh-Hans": "时钟 3"
+        },
+        "default_value": "America/New_York",
+        "choices": [
+          {
+            "value": "Asia/Tokyo",
+            "title": {
+              "en": "Tokyo",
+              "zh-Hans": "东京"
+            }
+          },
+          {
+            "value": "Asia/Seoul",
+            "title": {
+              "en": "Seoul",
+              "zh-Hans": "首尔"
+            }
+          },
+          {
+            "value": "Asia/Shanghai",
+            "title": {
+              "en": "Beijing / Shanghai",
+              "zh-Hans": "北京 / 上海"
+            }
+          },
+          {
+            "value": "Asia/Hong_Kong",
+            "title": {
+              "en": "Hong Kong",
+              "zh-Hans": "香港"
+            }
+          },
+          {
+            "value": "Asia/Singapore",
+            "title": {
+              "en": "Singapore",
+              "zh-Hans": "新加坡"
+            }
+          },
+          {
+            "value": "Asia/Kolkata",
+            "title": {
+              "en": "New Delhi / Mumbai",
+              "zh-Hans": "新德里 / 孟买"
+            }
+          },
+          {
+            "value": "Asia/Dubai",
+            "title": {
+              "en": "Dubai",
+              "zh-Hans": "迪拜"
+            }
+          },
+          {
+            "value": "Europe/Berlin",
+            "title": {
+              "en": "Berlin",
+              "zh-Hans": "柏林"
+            }
+          },
+          {
+            "value": "Europe/Paris",
+            "title": {
+              "en": "Paris",
+              "zh-Hans": "巴黎"
+            }
+          },
+          {
+            "value": "Europe/London",
+            "title": {
+              "en": "London",
+              "zh-Hans": "伦敦"
+            }
+          },
+          {
+            "value": "UTC",
+            "title": {
+              "en": "Coordinated Universal Time (UTC)",
+              "zh-Hans": "协调世界时（UTC）"
+            }
+          },
+          {
+            "value": "America/Sao_Paulo",
+            "title": {
+              "en": "São Paulo",
+              "zh-Hans": "圣保罗"
+            }
+          },
+          {
+            "value": "America/New_York",
+            "title": {
+              "en": "New York",
+              "zh-Hans": "纽约"
+            }
+          },
+          {
+            "value": "America/Chicago",
+            "title": {
+              "en": "Chicago",
+              "zh-Hans": "芝加哥"
+            }
+          },
+          {
+            "value": "America/Denver",
+            "title": {
+              "en": "Denver",
+              "zh-Hans": "丹佛"
+            }
+          },
+          {
+            "value": "America/Los_Angeles",
+            "title": {
+              "en": "Los Angeles / San Francisco",
+              "zh-Hans": "洛杉矶 / 旧金山"
+            }
+          },
+          {
+            "value": "Pacific/Honolulu",
+            "title": {
+              "en": "Honolulu",
+              "zh-Hans": "檀香山"
+            }
+          },
+          {
+            "value": "Pacific/Auckland",
+            "title": {
+              "en": "Auckland",
+              "zh-Hans": "奥克兰"
+            }
+          },
+          {
+            "value": "Australia/Sydney",
+            "title": {
+              "en": "Sydney",
+              "zh-Hans": "悉尼"
+            }
+          },
+          {
+            "value": "Australia/Perth",
+            "title": {
+              "en": "Perth",
+              "zh-Hans": "珀斯"
+            }
+          }
+        ]
+      },
+      {
+        "key": "hour12",
+        "kind": "bool",
+        "title": {
+          "en": "12-hour time",
+          "zh-Hans": "12 小时制"
+        },
+        "default_value": "false"
+      }
+    ]
+  }
+}
