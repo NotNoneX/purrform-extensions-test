@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.timer",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "Pomodoro",
+    "zh-Hans": "番茄钟"
+  },
+  "description": {
+    "en": "A 25-minute focus timer that shows itself in the notch island",
+    "zh-Hans": "25 分钟专注计时，进度显示在灵动小岛上"
+  },
+  "author": "Purrform",
+  "icon": "timer",
+  "permissions": [],
+  "contributes": {
+    "commands": [
+      {
+        "id": "pomodoro",
+        "title": {
+          "en": "Pomodoro",
+          "zh-Hans": "番茄钟"
+        },
+        "subtitle": {
+          "en": "Focus 25 minutes, break 5",
+          "zh-Hans": "专注 25 分钟，休息 5 分钟"
+        },
+        "keywords": [
+          "timer",
+          "pomodoro",
+          "focus",
+          "番茄",
+          "计时",
+          "专注"
+        ],
+        "icon": "timer",
+        "handler": "pomodoro",
+        "mode": "view",
+        "refresh_seconds": 1
+      },
+      {
+        "id": "status",
+        "title": {
+          "en": "Pomodoro island",
+          "zh-Hans": "番茄钟状态"
+        },
+        "icon": "timer",
+        "handler": "status",
+        "mode": "menu_bar",
+        "interval_seconds": 0
+      }
+    ],
+    "settings": [
+      {
+        "key": "focus_minutes",
+        "title": {
+          "en": "Focus minutes",
+          "zh-Hans": "专注分钟数"
+        },
+        "kind": "number",
+        "default_value": "25",
+        "description": {
+          "en": "How long one focus run lasts",
+          "zh-Hans": "一次专注的分钟数"
+        }
+      },
+      {
+        "key": "break_minutes",
+        "title": {
+          "en": "Break minutes",
+          "zh-Hans": "休息分钟数"
+        },
+        "kind": "number",
+        "default_value": "5",
+        "description": {
+          "en": "How long one break lasts",
+          "zh-Hans": "一次休息的分钟数"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.calculator",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "Calculator", "zh-Hans": "计算器" },
+  "description": {
+    "en": "Type an expression in the launcher and copy the result",
+    "zh-Hans": "在启动器里输入算式，复制结果"
+  },
+  "author": "Purrform",
+  "icon": "plus.forwardslash.minus",
+  "permissions": ["write_clipboard", "insert_text"],
+  "contributes": {
+    "commands": [
+      {
+        "id": "calculate",
+        "title": { "en": "Calculate", "zh-Hans": "计算" },
+        "subtitle": { "en": "Appears as you type an expression", "zh-Hans": "输入算式时直接出现" },
+        "keywords": ["calc", "math", "计算", "算式"],
+        "icon": "plus.forwardslash.minus",
+        "handler": "calculate",
+        "mode": "view",
+        "root_search": true
+      }
+    ]
+  }
+}

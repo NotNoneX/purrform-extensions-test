@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.search",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "Search",
+    "zh-Hans": "搜索"
+  },
+  "description": {
+    "en": "Search the selected text",
+    "zh-Hans": "用选中的文字搜索"
+  },
+  "author": "Purrform",
+  "icon": "magnifyingglass",
+  "permissions": [
+    "selected_text",
+    "open_url"
+  ],
+  "declares": {
+    "network": [
+      "www.google.com",
+      "www.bing.com",
+      "duckduckgo.com",
+      "www.baidu.com"
+    ]
+  },
+  "contributes": {
+    "settings": [
+      {
+        "key": "engine",
+        "kind": "choice",
+        "title": {
+          "en": "Search engine",
+          "zh-Hans": "搜索引擎"
+        },
+        "default_value": "google",
+        "choices": [
+          {
+            "value": "google",
+            "title": { "en": "Google", "zh-Hans": "Google" }
+          },
+          {
+            "value": "bing",
+            "title": { "en": "Bing", "zh-Hans": "必应" }
+          },
+          {
+            "value": "duckduckgo",
+            "title": { "en": "DuckDuckGo", "zh-Hans": "DuckDuckGo" }
+          },
+          {
+            "value": "baidu",
+            "title": { "en": "Baidu", "zh-Hans": "百度" }
+          }
+        ]
+      }
+    ],
+    "selection": {
+      "title": {
+        "en": "Search",
+        "zh-Hans": "搜索"
+      },
+      "icon": "magnifyingglass",
+      "show": "auto",
+      "functions": [
+        {
+          "id": "search",
+          "title": {
+            "en": "Search",
+            "zh-Hans": "搜索"
+          },
+          "icon": "magnifyingglass",
+          "display": "text",
+          "handler": "search"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.system",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": { "en": "System", "zh-Hans": "系统" },
+  "description": {
+    "en": "Lock, sleep, appearance, Trash and hidden files",
+    "zh-Hans": "锁定、睡眠、外观、废纸篓和隐藏文件"
+  },
+  "author": "Purrform",
+  "icon": "lock",
+  "permissions": [],
+  "declares": { "processes": true },
+  "contributes": {
+    "commands": [
+      {
+        "id": "lock",
+        "title": { "en": "Lock Screen", "zh-Hans": "锁定屏幕" },
+        "keywords": ["lock", "锁屏"],
+        "icon": "lock",
+        "handler": "lock"
+      },
+      {
+        "id": "sleep",
+        "title": { "en": "Sleep", "zh-Hans": "睡眠" },
+        "keywords": ["sleep", "睡眠"],
+        "icon": "moon",
+        "handler": "sleep"
+      },
+      {
+        "id": "dark",
+        "title": { "en": "Toggle Dark Mode", "zh-Hans": "切换深色模式" },
+        "keywords": ["dark", "appearance", "深色", "外观"],
+        "icon": "circle.lefthalf.filled",
+        "handler": "darkMode"
+      },
+      {
+        "id": "trash",
+        "title": { "en": "Empty Trash", "zh-Hans": "清倒废纸篓" },
+        "keywords": ["trash", "废纸篓"],
+        "icon": "trash",
+        "handler": "emptyTrash"
+      },
+      {
+        "id": "hidden",
+        "title": { "en": "Toggle Hidden Files", "zh-Hans": "显示或隐藏隐藏文件" },
+        "keywords": ["finder", "hidden", "隐藏文件"],
+        "icon": "eye",
+        "handler": "hiddenFiles"
+      }
+    ]
+  }
+}

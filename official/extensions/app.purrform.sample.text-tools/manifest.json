@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.text-tools",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "Text Tools",
+    "zh-Hans": "文本工具"
+  },
+  "description": {
+    "en": "Count, transform and copy text",
+    "zh-Hans": "统计、转换并复制文字"
+  },
+  "author": "Purrform",
+  "icon": "character.textbox",
+  "permissions": [
+    "write_clipboard",
+    "insert_text"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "transform",
+        "title": {
+          "en": "Transform Text",
+          "zh-Hans": "转换文字"
+        },
+        "subtitle": {
+          "en": "Upper case, lower case, reverse…",
+          "zh-Hans": "大写、小写、倒序…"
+        },
+        "keywords": [
+          "case",
+          "upper",
+          "lower",
+          "大小写"
+        ],
+        "handler": "start",
+        "mode": "view"
+      },
+      {
+        "id": "history",
+        "title": {
+          "en": "Recent Results",
+          "zh-Hans": "最近结果"
+        },
+        "handler": "history",
+        "mode": "view"
+      },
+      {
+        "id": "timestamp",
+        "title": {
+          "en": "Paste Unix Timestamp",
+          "zh-Hans": "粘贴 Unix 时间戳"
+        },
+        "icon": "clock",
+        "handler": "timestamp"
+      }
+    ]
+  }
+}

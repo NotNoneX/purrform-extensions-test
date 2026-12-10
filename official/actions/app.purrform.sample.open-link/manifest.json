@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.sample.open-link",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "Open Link",
+    "zh-Hans": "打开链接"
+  },
+  "description": {
+    "en": "Opens the selection when the whole selection is a link",
+    "zh-Hans": "选中的整段文字是链接时，打开它"
+  },
+  "author": "Purrform",
+  "icon": "link",
+  "permissions": [
+    "selected_text",
+    "open_url"
+  ],
+  "contributes": {
+    "selection": {
+      "title": {
+        "en": "Open Link",
+        "zh-Hans": "打开链接"
+      },
+      "icon": "link",
+      "show": "auto",
+      "functions": [
+        {
+          "id": "open",
+          "title": {
+            "en": "Open Link",
+            "zh-Hans": "打开链接"
+          },
+          "icon": "link",
+          "display": "text",
+          "when": {
+            "kinds": ["url"]
+          },
+          "handler": "openLink"
+        }
+      ]
+    }
+  }
+}
