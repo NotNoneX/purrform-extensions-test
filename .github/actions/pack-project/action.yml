@@ -7,7 +7,7 @@ description: >
   the project's code.
 inputs:
   dirs:
-    description: Space-separated project directories (extensions/<id>, actions/<id>, themes/<id>).
+    description: Space-separated project directories (extensions/<id>, actions/<id>, themes/<id>, official/extensions/<id>, official/actions/<id>).
     required: true
   out:
     description: Output directory.
@@ -33,12 +33,12 @@ runs:
         set -f
         for dir in ${DIRS}; do
           case "$dir" in
-            extensions/*) ext=purrext ;;
-            actions/*) ext=purrpop ;;
+            official/extensions/*|extensions/*) ext=purrext ;;
+            official/actions/*|actions/*) ext=purrpop ;;
             themes/*) ext=purrtheme ;;
             *) ext="" ;;
           esac
-          if [[ -z "$ext" || ! "$dir" =~ ^(extensions|actions|themes)/[a-z0-9.-]+$ ]]; then
+          if [[ ! "$dir" =~ ^(official/extensions|official/actions|extensions|actions|themes)/[a-z0-9.-]+$ ]]; then
             echo "::error::unexpected project directory ${dir}"; exit 1
           fi
           echo "::group::${dir}"

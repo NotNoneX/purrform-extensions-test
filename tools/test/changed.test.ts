@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { type Change, checkPullRequest, namedProject, parseNameStatus, pendingProjects } from "../changed.ts"
 import { versionErrors } from "../check-version.ts"
 import { emptyIndex, packageUrl } from "../lib/catalog.ts"
-import { isAllowedProjectFile, isValidId } from "../lib/projects.ts"
+import { isAllowedProjectFile, isValidId, projectOf } from "../lib/projects.ts"
 import { diffManifests, renderMarkdown } from "../permissions-diff.ts"
 
 const add = (path: string): Change => ({ status: "A", path })
@@ -28,7 +28,14 @@ describe("checkPullRequest", () => {
     )
     expect(report.errors).toEqual([])
     expect(report.projects).toEqual([
-      { category: "extensions", id: "com.example.hello", dir: "extensions/com.example.hello", ext: "purrext", manifest: "extensions/com.example.hello/manifest.json" },
+      {
+        category: "extensions",
+        id: "com.example.hello",
+        dir: "extensions/com.example.hello",
+        ext: "purrext",
+        manifest: "extensions/com.example.hello/manifest.json",
+        official: false,
+      },
     ])
   })
 
@@ -69,6 +76,27 @@ describe("checkPullRequest", () => {
     expect(checkPullRequest([add("extensions/Hello/main.ts")]).errors.join()).toContain("reverse-DNS")
     expect(checkPullRequest([add("extensions/app.purrform.x/main.ts")]).errors.join()).toContain("reserved")
   })
+
+  test("accepts several official projects and rejects a mix or a community id there", () => {
+    const ok = checkPullRequest([
+      add("official/extensions/app.purrform.calc/manifest.json"),
+      add("official/extensions/app.purrform.calc/main.ts"),
+      add("official/actions/app.purrform.pop/manifest.json"),
+    ])
+    expect(ok.errors).toEqual([])
+    expect(ok.projects.map((project) => project.dir)).toEqual([
+      "official/extensions/app.purrform.calc",
+      "official/actions/app.purrform.pop",
+    ])
+    expect(ok.projects.every((project) => project.official)).toBe(true)
+    expect(ok.projects.map((project) => project.ext)).toEqual(["purrext", "purrpop"])
+
+    const mixed = checkPullRequest([add("extensions/com.example.a/main.ts"), add("official/extensions/app.purrform.calc/main.ts")])
+    expect(mixed.errors.join("\n")).toContain("not both")
+
+    expect(checkPullRequest([add("official/extensions/com.example.calc/main.ts")]).errors.join()).toContain("app.purrform.")
+    expect(checkPullRequest([add("official/extensions/app.purrform.calc/main.ts"), add("README.md")]).errors.join()).toContain("outside official/")
+  })
 })
 
 describe("pendingProjects and namedProject", () => {
@@ -91,18 +119,53 @@ describe("pendingProjects and namedProject", () => {
 
   test("resolves a named directory", () => {
     expect(namedProject("extensions/com.example.a/", root).projects.map((p) => p.dir)).toEqual(["extensions/com.example.a"])
+    expect(namedProject("extensions/com.example.a/", root).projects[0]?.official).toBe(false)
     expect(namedProject("extensions/com.example.none", root).errors).toHaveLength(1)
     expect(namedProject("README.md", root).errors).toHaveLength(1)
+  })
+
+  test("compares official projects with the official catalog only", () => {
+    const officialRoot = mkdtempSync(join(tmpdir(), "community-repo-official-"))
+    const write = (dir: string, version: string) => {
+      mkdirSync(join(officialRoot, dir), { recursive: true })
+      writeFileSync(join(officialRoot, dir, "manifest.json"), JSON.stringify({ id: dir.split("/").at(-1), version }))
+    }
+    write("extensions/com.example.a", "1.0.0")
+    write("official/extensions/app.purrform.calc", "1.0.0")
+    write("official/actions/app.purrform.pop", "2.0.0")
+    const published = (id: string, version: string) => ({ manifest: { id, version }, sha256: "", size: 1, package: "", summary: {} })
+    const community = { ...emptyIndex(), plugins: [published("com.example.a", "1.0.0"), published("app.purrform.calc", "9.0.0")] }
+    const official = { ...emptyIndex(), plugins: [published("app.purrform.calc", "1.0.0")] }
+    const pending = pendingProjects(officialRoot, community, official)
+    expect(pending.errors).toEqual([])
+    expect(pending.projects.map((project) => `${project.dir} official=${project.official}`)).toEqual(["official/actions/app.purrform.pop official=true"])
+    expect(pendingProjects(officialRoot, community).projects.map((project) => project.dir)).toEqual([
+      "official/extensions/app.purrform.calc",
+      "official/actions/app.purrform.pop",
+    ])
+    expect(namedProject("official/extensions/app.purrform.calc", officialRoot).projects[0]?.official).toBe(true)
+    write("official/extensions/com.example.nope", "1.0.0")
+    expect(namedProject("official/extensions/com.example.nope", officialRoot).errors.join()).toContain("app.purrform.")
   })
 })
 
 describe("project rules", () => {
-  test("ids", () => {
+  test("ids and official paths", () => {
     expect(isValidId("com.example.hello")).toBe(true)
     expect(isValidId("example.hello")).toBe(false)
     expect(isValidId("com.Example.hello")).toBe(false)
     expect(isAllowedProjectFile("src/a.ts")).toBe(true)
     expect(isAllowedProjectFile("../a.ts")).toBe(false)
+    expect(projectOf("official/extensions/app.purrform.calc/main.ts")).toEqual({
+      category: "extensions",
+      id: "app.purrform.calc",
+      dir: "official/extensions/app.purrform.calc",
+      inner: "main.ts",
+      official: true,
+    })
+    expect(projectOf("extensions/com.example.a/main.ts")?.official).toBe(false)
+    expect(projectOf("official/themes/app.purrform.dusk/theme.json")).toBeNull()
+    expect(projectOf("official/README.md")).toBeNull()
   })
 })
 

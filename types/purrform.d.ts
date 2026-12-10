@@ -164,16 +164,16 @@ interface PurrformFormView {
 type PurrformView = PurrformListView | PurrformDetailView | PurrformFormView
 
 /**
- * 这一行正在做什么。灵动岛按它上色，而不是去读标题；状态项会忽略它。
+ * 这一行正在做什么。灵动小岛按它上色，而不是去读标题；状态项会忽略它。
  * 其他值会被拒绝。
  *
- * `attention`（contract v4）：这一行需要用户（批准或提问）。灵动岛会自己
+ * `attention`（contract v4）：这一行需要用户（批准或提问）。灵动小岛会自己
  * 打开、保持在最前，直到这一行改变才离开，所以只在扩展真的在等待时使用。
  */
 type PurrformTaskStatus = "running" | "paused" | "queued" | "done" | "failed" | "cancelled" | "attention"
 
 /**
- * 灵动岛行上的按钮、它右键菜单里的一项，或通知上的按钮。`run` 是本扩展
+ * 灵动小岛行上的按钮、它右键菜单里的一项，或通知上的按钮。`run` 是本扩展
  * 一个处理函数的名字；在行上时，它会把该行的 `payload` 作为 `input.payload`。
  */
 type PurrformMenuButton = {
@@ -187,7 +187,7 @@ type PurrformMenuButton = {
 }
 
 /**
- * 灵动岛行上的播放控件（contract v4）：播放/暂停、上一首/下一首和进度条。
+ * 灵动小岛行上的播放控件（contract v4）：播放/暂停、上一首/下一首和进度条。
  * `playing` 时宿主自己推进 `elapsed`，所以只在它发生跳变时再发新值。
  * 每个控件是一个处理函数名；`seek` 收到的 `input.payload` 是
  * `{ position }`（秒，见 `PurrformSeekPayload`）。
@@ -208,11 +208,11 @@ type PurrformMenuMedia = {
 type PurrformSeekPayload = { position: number }
 
 /**
- * 灵动岛上的拖放目标（contract v4）。用户把接受的内容拖到灵动岛上时
+ * 灵动小岛上的拖放目标（contract v4）。用户把接受的内容拖到灵动小岛上时
  * 显示 `title`；放下时以 `PurrformDropPayload` 作为 `input.payload` 调用 `run`。
  */
 type PurrformMenuDrop = {
-  /** 1–40 个字符，拖到灵动岛上时显示。 */
+  /** 1–40 个字符，拖到灵动小岛上时显示。 */
   title: string
   run: string
   /** 接受什么。默认 `["files"]`。 */
@@ -228,7 +228,7 @@ type PurrformDropPayload = {
 }
 
 /**
- * 灵动岛上的一条一次性消息。灵动岛会短暂打开，`sound: true` 时播放系统
+ * 灵动小岛上的一条一次性消息。灵动小岛会短暂打开，`sound: true` 时播放系统
  * 声音，VoiceOver 会把它读出来。
  */
 type PurrformMenuNotice = {
@@ -248,7 +248,7 @@ type PurrformMenuItemBase = {
   open?: string
   /** SF Symbol 名称，由 `A-Z a-z 0-9 . -` 组成，最多 64 个字符。 */
   icon?: string
-  /** 灵动岛上的第二行，最多 80 个字符。 */
+  /** 灵动小岛上的第二行，最多 80 个字符。 */
   subtitle?: string
   /**
    * 药丸在多个进行中的任务之间轮换时，这一行显示的文字（「45% · 剩 1:20」），
@@ -264,12 +264,12 @@ type PurrformMenuItemBase = {
   checked?: boolean
   /** 行上方的分组标题，最多 40 个字符。 */
   section?: string
-  /** 用来代替符号的图片，灵动岛行上也会显示。 */
+  /** 用来代替符号的图片，灵动小岛行上也会显示。 */
   image?: PurrformImage
 } & (
   /** 条目还在进行时为 0…1，画成一条细进度条。 */
   | { progress?: number; indeterminate?: never }
-  /** 正在进行，但没有可度量的进度：灵动岛会让进度条动画。 */
+  /** 正在进行，但没有可度量的进度：灵动小岛会让进度条动画。 */
   | { indeterminate: true; progress?: never }
 ) & (
   /**
@@ -282,14 +282,14 @@ type PurrformMenuItemBase = {
 
 /** 只有 `run` 行可以带的字段；放在其他行上宿主会拒绝。 */
 type PurrformMenuRunFields = {
-  /** 灵动岛行上的右键菜单，1–8 项。 */
+  /** 灵动小岛行上的右键菜单，1–8 项。 */
   menu?: PurrformMenuButton[]
-  /** 灵动岛行上的播放控件。 */
+  /** 灵动小岛行上的播放控件。 */
   media?: PurrformMenuMedia
 } & (
-  /** 灵动岛行上的一个按钮（「暂停」），这样常用动作不必打开页面。 */
+  /** 灵动小岛行上的一个按钮（「暂停」），这样常用动作不必打开页面。 */
   | { action?: PurrformMenuButton; actions?: never }
-  /** 灵动岛行上的 1–3 个按钮，用于批准/拒绝或单选提示。 */
+  /** 灵动小岛行上的 1–3 个按钮，用于批准/拒绝或单选提示。 */
   | { actions: PurrformMenuButton[]; action?: never }
 )
 
@@ -315,29 +315,37 @@ type PurrformMenuBar = {
     /** 显示在状态项或刘海药丸上，最多 24 个字符。 */
     title?: string
     /**
-     * 每件值得报告的事一条。在灵动岛上每条是一行；在状态项上它们变成下拉菜单。
+     * 每件值得报告的事一条。在灵动小岛上每条是一行；在状态项上它们变成下拉菜单。
      *
      * `progress` 在条目还在进行时为 0…1，画成一条细进度条。`icon` 是显示在
-     * 灵动岛标题前的 SF Symbol 名称（ASCII），`subtitle` 是第二行——状态项
-     * 都会忽略，因为放不下。`open` 是点灵动岛这一行时打开的命令，这和在状态项
+     * 灵动小岛标题前的 SF Symbol 名称（ASCII），`subtitle` 是第二行——状态项
+     * 都会忽略，因为放不下。`open` 是点灵动小岛这一行时打开的命令，这和在状态项
      * 菜单里选中该项是不同手势（那是 `run`、`copy` 或 `open_url` 做的），所以
      * 两者都可以设置。`indeterminate`、`ends_at` / `started_at`、`actions`、
-     * `menu` 和 `media`（contract v4）同样只给灵动岛。
+     * `menu` 和 `media`（contract v4）同样只给灵动小岛。
      */
     items: (PurrformMenuEntry | { separator: true })[]
     /**
-     * 只说一次，在某事完成的那次轮询上（「已完成 1 个下载」）。灵动岛显示几秒；
+     * 只说一次，在某事完成的那次轮询上（「已完成 1 个下载」）。灵动小岛显示几秒；
      * 状态项会忽略。对象形式（contract v4）可以加样式、按钮和声音。
      */
     notice?: string | PurrformMenuNotice
-    /** 让用户把文件、文字或链接拖到灵动岛上。 */
+    /** 让用户把文件、文字或链接拖到灵动小岛上。 */
     drop?: PurrformMenuDrop
   }
 }
 
 /** 处理函数的返回值：视图（视图命令）、效果、菜单栏、
  * 作为预览显示的字符串，或 null。 */
-type PurrformResult = PurrformView | PurrformMenuBar | PurrformEffect | PurrformEffect[] | string | null
+/**
+ * `capsule` 命令的返回值。没写 `blocks` 的命令返回这一块的内容，`null` 表示现在没有内容（积木变暗）；
+ * 写了 `blocks` 的命令按块 id 返回，没写到的块保持原样。
+ */
+type PurrformCapsuleResult = {
+  capsule: PurrformCapsuleItem | null | Record<string, PurrformCapsuleItem | null>
+}
+
+type PurrformResult = PurrformView | PurrformMenuBar | PurrformCapsuleResult | PurrformEffect | PurrformEffect[] | string | null
 
 /** `selection.populate` 的返回值：这一次要显示的功能。 */
 interface PurrformPopulatedFunction {
@@ -453,6 +461,9 @@ type PurrformEventInput =
   /** 需要 `system_events`。 */
   | { event: "wake" }
   | { event: "display_changed" }
+  /** 需要 `input_state`（ADR-0045）。输入法真的换了才发，光标进新输入框不算。 */
+  | { event: "input_source_changed"; glyph: string; name: string; id: string }
+  | ({ event: "modifiers_changed" } & PurrformModifiers)
 
 declare module "@purrform/api" {
   export const ui: {
@@ -465,13 +476,14 @@ declare module "@purrform/api" {
   /**
    * 仅用于常驻的 `menu_bar` 处理函数（`interval_seconds: 0`）：立刻发送
    * 菜单，而不是把它作为返回值。Purrform 保留最近一次，直到下一次推送，
-   * 灵动岛会马上响应。
+   * 灵动小岛会马上响应。
    */
   export const status: { push(menu: PurrformMenuBar): void }
   /**
-   * 来自任意命令、任意触发的灵动岛实时行，不限于 `menu_bar` 命令。每一条
+   * 来自任意命令、任意触发的灵动小岛实时行，不限于 `menu_bar` 命令。每一条
    * 都显示在本扩展下，直到结束。同时最多 8 条；启动它的进程退出时会替你
-   * 结束。用户从灵动岛隐藏的扩展什么都不显示。
+   * 结束。用户在扩展详情里关掉「灵动小岛」后什么都不显示。需要在清单里写
+   * `"surfaces": ["island"]`（ADR-0046），否则报 `undeclared_surface`。
    */
   export const activity: {
     /** 显示一行，并解析为它的 id。 */
@@ -482,18 +494,36 @@ declare module "@purrform/api" {
      * 停留几秒。 */
     end(id: string, item?: PurrformActivityItem): Promise<void>
   }
+  /** 系统状态（ADR-0045），不需要权限。`stats` 第一次调用时 CPU 和网速还没有差值，为 `null`。 */
+  export const system: {
+    stats(): Promise<PurrformSystemStats>
+    /** 打开系统设置的某一页，只给用户发起的调用（例如点积木）。 */
+    openSettings(pane: "battery" | "keyboard"): Promise<boolean>
+  }
+  /** 当前输入法（ADR-0045），需要 `input_state`。`next` 切到下一个，只给用户发起的调用。 */
+  export const inputSource: {
+    current(): Promise<{ glyph: string; name: string; id: string } | null>
+    next(): Promise<boolean>
+  }
   /**
-   * 刘海两侧的一小块状态（ADR-0038），例如额度「42%」、下场会议「10 分钟后」。
-   * 只是展示：Purrform 自己的提示优先，灵动岛出现时让开，多条时轮流显示，
-   * 位置由 Purrform 决定。每个扩展同时最多 2 块；进程退出时自动收起。
-   * 用户在轻量工具 › 刘海两侧关掉「显示扩展的状态」时返回 `unavailable`。
+   * 修饰键状态（ADR-0045），需要 `input_state`。`release` 给似乎卡住的修饰键补发松开，
+   * 还需要 `send_keys`，只给用户发起的调用；没有卡住的键时返回 `false`。
    */
-  export const notch: {
-    /** 显示一块，并解析为它的 id。超过 2 块时报 `notch_limit`。 */
-    show(item: PurrformNotchItem): Promise<string>
-    /** 用 `item` 替换这一块。 */
-    update(id: string, item: PurrformNotchItem): Promise<void>
-    hide(id: string): Promise<void>
+  export const modifiers: {
+    current(): Promise<PurrformModifiers>
+    release(): Promise<boolean>
+  }
+  /**
+   * 积木胶囊里的积木（ADR-0042、ADR-0044）。积木在清单里声明成 `mode: "capsule"` 的命令，
+   * 处理函数返回这一块的内容（`PurrformCapsuleItem` 或 `null`），宿主按 `interval` /
+   * `interval_seconds` / `schedule` 刷新。摆在哪里由用户决定。用户关掉积木胶囊或
+   * 「显示扩展的内容」时返回 `unavailable`。
+   */
+  export const capsule: {
+    /** 立刻给积木 `block` 换内容，`null` 清空。块 id 是 `blocks` 里的 id，没写 `blocks` 的命令用命令 id。
+     * 清单里没有这块或用户关掉了它所在的命令时报 `unknown_capsule_block`。每块每秒最多画 4 次，
+     * 多出来的只画最后一次。 */
+    update(block: string, item: PurrformCapsuleItem | null): Promise<void>
   }
   /** 需要 `clipboard_read`，并且必须是用户发起的调用。 */
   export const clipboard: { readText(): Promise<string | null> }
@@ -542,7 +572,7 @@ declare module "@purrform/api" {
   }
   /**
    * 进程比启动它的那次调用活得更久的任务。Purrform 负责记账，检查 pid
-   * 是否还是同一个进程，并清掉旧条目；灵动岛显示还活着的那些。
+   * 是否还是同一个进程，并清掉旧条目；灵动小岛显示还活着的那些。
    */
   export const jobs: {
     start(opts: { title: string; subtitle?: string; pid?: number; payload?: unknown }): Promise<PurrformJob>
@@ -560,7 +590,7 @@ declare module "@purrform/api" {
   /**
    * 图片里的文字，由 macOS 识别。只读三种图：本扩展 `screen.capture` 截的屏、
    * 本扩展自己文件夹里的文件，以及用户在 15 分钟内交给它的文件（访达选区、
-   * `files.pick`、文件参数、表单文件字段、拖到灵动岛上的文件）。其他路径以
+   * `files.pick`、文件参数、表单文件字段、拖到灵动小岛上的文件）。其他路径以
    * `not_granted` 失败。
    */
   export const vision: {
@@ -628,19 +658,61 @@ declare module "@purrform/api" {
 
 // 这个文件是全局脚本（不是模块），顶层声明本来就是全局的；`declare global` 在这里
 // 不合法，会让 TypeScript 丢掉里面的类型。
-/** `notch.show` / `update` 的内容。 */
-interface PurrformNotchItem {
-  /** 1–24 个字符、一行。 */
-  text: string
-  /** SF Symbol 名，例如 `bolt.fill`。不写时用清单里的图标。 */
+/** `capsule` 命令的返回值与 `capsule.update` 的内容。 */
+interface PurrformCapsuleItem {
+  /** 图标下的一行字，1–8 个字符。和 `lines` 二选一；只有 `glyph` 时可以不写。 */
+  text?: string
+  /**
+   * 两行形态，例如上传 / 下载：正好 2 行，每行 1–6 个字符，每行可选 `color`。
+   * 不画图标和圆环，不能和 `text`、`icon`、`value`、`color` 同用。
+   */
+  lines?: [PurrformCapsuleLine, PurrformCapsuleLine]
+  /** 给读屏的完整说明，1–40 个字符、一行。不写时读 `text`。 */
+  title?: string
+  /** 0–1 的圆环进度。不写时只显示图标。 */
+  value?: number
+  /** SF Symbol 名，例如 `bolt.fill`。不写时用命令或清单里的图标。和 `glyph` 二选一。 */
   icon?: string
-  /** `warning` 显示成黄色。默认 `normal`。 */
+  /** 代替图标的一两个字，例如输入法的「中」「A」。和 `icon` 二选一；只写它时 `text` 可以不写。 */
+  glyph?: string
+  /**
+   * 不等指针移上去，积木自己弹出来（输入法切换、修饰键卡住这类提示），内容在就一直弹着，
+   * 配合 `seconds` 让它过一会儿收回。需要 `capsule_notice`，没申请时忽略。
+   */
+  notice?: boolean
+  /** 圆环和图标下那行字的颜色。不写时圆环 `orange`、字白色。 */
+  color?: PurrformCapsuleColor
+  /** `warning` 显示成黄色（盖过 `color`）。默认 `normal`。 */
   tone?: "normal" | "warning"
-  /** 多少秒后自动收起（1–3600）。不写就一直显示，直到 `hide` 或进程退出。 */
+  /** 多少秒后清空（1–3600）。不写就一直显示，直到下次刷新或 `update`。 */
   seconds?: number
   /** 点它时运行的处理函数（入口文件的具名导出）。不写时不能点。 */
   handler?: string
 }
+
+/** 积木胶囊的颜色，按名字取；都在黑底上看得清，主题可以替换。 */
+type PurrformCapsuleColor = "blue" | "teal" | "green" | "yellow" | "orange" | "red" | "purple" | "pink"
+
+/** `system.stats()` 的结果。0–1 的比例；上传、下载是每秒字节数。没有电池的 Mac `hasBattery` 为 false。 */
+interface PurrformSystemStats {
+  cpu: number | null
+  memory: number | null
+  battery: number | null
+  charging: boolean
+  hasBattery: boolean
+  upload: number | null
+  download: number | null
+}
+
+/** 修饰键状态：`stuck` 是似乎卡住的键（⌃⌥⇧⌘），按这个顺序。 */
+interface PurrformModifiers {
+  capsLock: boolean
+  hyper: boolean
+  stuck: string[]
+}
+
+/** 两行形态里的一行：文字，或带颜色的文字。 */
+type PurrformCapsuleLine = string | { text: string; color?: PurrformCapsuleColor }
 
 /** 一行形状的任务记录，即 `jobs.*` 的返回值。 */
 interface PurrformJob {

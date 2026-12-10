@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { buildIndex, keepLatest, summaryOf } from "../build-catalog.ts"
+import { OFFICIAL_LIFETIME_DAYS, buildIndex, keepLatest, summaryOf } from "../build-catalog.ts"
 import { type CatalogEntry, emptyIndex, packageUrl, parseCatalog, signedMessage, tagOfPackageUrl } from "../lib/catalog.ts"
 import type { PackedFile } from "../lib/package.ts"
 import { compareVersions } from "../lib/semver.ts"
@@ -78,6 +78,25 @@ describe("buildIndex", () => {
 
   test("refuses reserved ids", () => {
     expect(() => buildIndex(emptyIndex(), [packed("app.purrform.x", "1.0.0")], { repository: REPO, now: NOW })).toThrow(/reserved/)
+  })
+
+  test("official kind lists only app.purrform ids, for 120 days, with its own sequence", () => {
+    const index = buildIndex(emptyIndex(), [packed("app.purrform.calc", "1.2.0")], { repository: REPO, now: NOW, kind: "official" })
+    expect(index.sequence).toBe(1)
+    expect(index.expires_at_unix).toBe(NOW + OFFICIAL_LIFETIME_DAYS * 86_400)
+    expect(index.revoked).toEqual([])
+    expect(index.plugins.map((entry) => entry.manifest.id)).toEqual(["app.purrform.calc"])
+    expect(index.plugins[0]!.package).toBe(packageUrl(REPO, "app.purrform.calc", "1.2.0", "purrext"))
+
+    const previous = { ...emptyIndex(), sequence: 8, plugins: [entry("app.purrform.calc", "1.0.0")] }
+    const next = buildIndex(previous, [packed("app.purrform.calc", "1.1.0")], { repository: REPO, now: NOW, kind: "official" })
+    expect(next.sequence).toBe(9)
+    expect(next.expires_at_unix).toBe(NOW + 120 * 86_400)
+    expect(next.plugins.map((item) => item.manifest.version)).toEqual(["1.1.0", "1.0.0"])
+
+    expect(() => buildIndex(emptyIndex(), [packed("com.example.a", "1.0.0")], { repository: REPO, now: NOW, kind: "official" })).toThrow(/app\.purrform\./)
+    const foreign = { ...emptyIndex(), sequence: 3, plugins: [entry("com.example.a", "1.0.0")] }
+    expect(() => buildIndex(foreign, [], { repository: REPO, now: NOW, kind: "official" })).toThrow(/app\.purrform\./)
   })
 })
 

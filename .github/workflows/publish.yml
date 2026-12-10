@@ -1,12 +1,16 @@
 # 发布已合并的扩展。
 #
-# build   （contents: read，无密钥）：打包清单里
-#         id@version 尚未出现在已发布目录中的每个项目。贡献者代码
-#         在这里只打包、不执行，也看不到签名密钥。
-# release （contents: write，environment catalog-signing）：按构建产物
-#         为每个新版本建一个 Release，然后构建、签名并暂存目录。
-#         它只读打包好的 JSON 文件。
-# deploy  （pages: write，id-token: write）：把 dist/ 部署到 GitHub Pages。
+# build            （contents: read，无密钥）：社区、官方各自打包清单里
+#                  id@version 尚未出现在对应目录中的项目。贡献者代码
+#                  在这里只打包、不执行，也看不到签名密钥。
+# release          （contents: write，environment catalog-signing）：社区路径
+#                  与以前相同。建 Release，签名 dist/catalog.v1.json。
+# release-official （contents: write，environment official-catalog）：有待发布的
+#                  官方项目，或手动 drop 里有 app.purrform. id 时，等主人批准后
+#                  建 Release 并签名 dist/official/catalog.v1.json。
+# deploy           （pages: write）：先部署社区目录，并带上当前已发布的官方目录。
+# deploy-official  ：官方作业成功后再部署一次，两份都是这次的产物。
+# 社区部署不等官方批准。官方作业排队等批准时，并发组仍被这次运行占用。
 name: Publish
 
 on:
@@ -16,25 +20,26 @@ on:
       - "extensions/**"
       - "actions/**"
       - "themes/**"
+      - "official/**"
       # 主密钥签过的吊销列表；发布时把它复制到 Pages。
       - "revocations/revocations.json"
   workflow_dispatch:
     inputs:
       drop:
-        description: Space-separated ids to delist from the catalog (maintainers only).
+        description: Space-separated ids to delist. app.purrform.* ids come off the official catalog; others come off the community catalog.
         type: string
         default: ""
 
 permissions:
   contents: read
 
-# 与 resign.yml、prune.yml 共用：同一时间只有一个目录写入者。
+# 与 resign.yml、prune.yml、stats.yml 共用：同一时间只有一个目录写入者。
 concurrency:
   group: publish
   cancel-in-progress: false
 
 env:
-  # 仅在第一次发布、还没有目录时为 "true"。
+  # 仅在第一次发布、还没有目录时为 "true"。官方目录第一次发布同样靠它。
   ALLOW_MISSING: ${{ vars.CATALOG_BOOTSTRAP == 'true' && 'true' || 'false' }}
 
 jobs:
@@ -42,7 +47,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
-      dirs: ${{ steps.pending.outputs.dirs }}
+      community_dirs: ${{ steps.pending.outputs.community_dirs }}
+      official_dirs: ${{ steps.pending.outputs.official_dirs }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,35 +75,72 @@ jobs:
           out: ${{ runner.temp }}/catalog.v1.json
           allow-missing: ${{ env.ALLOW_MISSING }}
 
+      # 404 在这里当成还没有官方目录，好让没有官方项目的社区发布继续。
+      # 真正签名时仍按 ALLOW_MISSING 失败关闭，避免一次短暂 404 把目录签空。
+      - name: Fetch published official catalog
+        id: official-catalog
+        uses: ./.github/actions/fetch-catalog
+        with:
+          kind: official
+          url: ${{ env.OFFICIAL_CATALOG_URL }}
+          out: ${{ runner.temp }}/official.catalog.v1.json
+          allow-missing: "true"
+
       - name: Pending projects
         id: pending
         env:
           CATALOG: ${{ runner.temp }}/catalog.v1.json
+          OFFICIAL: ${{ runner.temp }}/official.catalog.v1.json
         run: |
           set -euo pipefail
           args=(--mode pending)
           if [[ -f "$CATALOG" ]]; then args+=(--catalog "$CATALOG"); fi
-          if [[ -n "$COMMUNITY_CATALOG_PUBLIC_KEY" ]]; then args+=(--public-key "$COMMUNITY_CATALOG_PUBLIC_KEY"); fi
+          if [[ -n "${COMMUNITY_CATALOG_PUBLIC_KEY}" ]]; then args+=(--public-key "$COMMUNITY_CATALOG_PUBLIC_KEY"); fi
+          if [[ -f "$OFFICIAL" ]]; then args+=(--official-catalog "$OFFICIAL"); fi
+          if [[ -n "${OFFICIAL_CATALOG_PUBLIC_KEY}" ]]; then args+=(--official-public-key "$OFFICIAL_CATALOG_PUBLIC_KEY"); fi
           projects="$(bun tools/changed.ts "${args[@]}")"
-          dirs="$(jq -r '.[].dir' <<< "$projects" | tr '\n' ' ')"
-          echo "dirs=${dirs% }" >> "$GITHUB_OUTPUT"
-          echo "Pending: ${dirs:-none}" >> "$GITHUB_STEP_SUMMARY"
+          community="$(jq -r '[.[] | select(.official | not) | .dir] | join(" ")' <<< "$projects")"
+          official="$(jq -r '[.[] | select(.official) | .dir] | join(" ")' <<< "$projects")"
+          echo "community_dirs=${community}" >> "$GITHUB_OUTPUT"
+          echo "official_dirs=${official}" >> "$GITHUB_OUTPUT"
+          {
+            echo "Community: ${community:-none}"
+            echo "Official: ${official:-none}"
+          } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Validate and pack
-        if: steps.pending.outputs.dirs != ''
+      - name: Validate and pack community
+        if: steps.pending.outputs.community_dirs != ''
         uses: ./.github/actions/pack-project
         with:
-          dirs: ${{ steps.pending.outputs.dirs }}
+          dirs: ${{ steps.pending.outputs.community_dirs }}
           out: ${{ runner.temp }}/packages
           catalog: ${{ runner.temp }}/catalog.v1.json
           public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
 
-      - name: Upload packages
-        if: steps.pending.outputs.dirs != ''
+      - name: Validate and pack official
+        if: steps.pending.outputs.official_dirs != ''
+        uses: ./.github/actions/pack-project
+        with:
+          dirs: ${{ steps.pending.outputs.official_dirs }}
+          out: ${{ runner.temp }}/official-packages
+          catalog: ${{ runner.temp }}/official.catalog.v1.json
+          public-key: ${{ env.OFFICIAL_CATALOG_PUBLIC_KEY }}
+
+      - name: Upload community packages
+        if: steps.pending.outputs.community_dirs != ''
         uses: actions/upload-artifact@v7
         with:
           name: packages
           path: ${{ runner.temp }}/packages
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload official packages
+        if: steps.pending.outputs.official_dirs != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages-official
+          path: ${{ runner.temp }}/official-packages
           retention-days: 7
           if-no-files-found: error
 
@@ -127,14 +170,14 @@ jobs:
           tools: license-tool
 
       - name: Download packages
-        if: needs.build.outputs.dirs != ''
+        if: needs.build.outputs.community_dirs != ''
         uses: actions/download-artifact@v8
         with:
           name: packages
           path: ${{ runner.temp }}/packages
 
       - name: Create releases
-        if: needs.build.outputs.dirs != ''
+        if: needs.build.outputs.community_dirs != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGES: ${{ runner.temp }}/packages
@@ -143,16 +186,79 @@ jobs:
       - name: Build and sign catalog
         uses: ./.github/actions/build-catalog
         with:
+          kind: community
           signing-key: ${{ secrets.COMMUNITY_CATALOG_KEY }}
           public-key: ${{ env.COMMUNITY_CATALOG_PUBLIC_KEY }}
           catalog-url: ${{ env.CATALOG_URL }}
-          packages: ${{ needs.build.outputs.dirs != '' && format('{0}/packages', runner.temp) || '' }}
+          packages: ${{ needs.build.outputs.community_dirs != '' && format('{0}/packages', runner.temp) || '' }}
           drop: ${{ inputs.drop }}
           allow-missing: ${{ env.ALLOW_MISSING }}
 
-      - uses: actions/upload-pages-artifact@v5
+      # 保留久一点：后面的官方部署可能要等主人批准数日。
+      - uses: actions/upload-artifact@v7
         with:
+          name: pages-community
           path: dist
+          retention-days: 90
+          if-no-files-found: error
+
+  release-official:
+    needs: build
+    if: needs.build.outputs.official_dirs != '' || contains(inputs.drop, 'app.purrform.')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: official-catalog
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version: 1.4.4
+
+      - name: Install license-tool
+        uses: ./.github/actions/purrform-tools
+        with:
+          repository: ${{ env.PURRFORM_TOOL_REPO }}
+          version: ${{ env.PURRFORM_TOOL_VERSION }}
+          tools: license-tool
+
+      - name: Download packages
+        if: needs.build.outputs.official_dirs != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-official
+          path: ${{ runner.temp }}/packages
+
+      - name: Create releases
+        if: needs.build.outputs.official_dirs != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGES: ${{ runner.temp }}/packages
+        run: bash .github/scripts/create-releases.sh "$PACKAGES"
+
+      - name: Build and sign official catalog
+        uses: ./.github/actions/build-catalog
+        with:
+          kind: official
+          signing-key: ${{ secrets.OFFICIAL_CATALOG_KEY }}
+          public-key: ${{ env.OFFICIAL_CATALOG_PUBLIC_KEY }}
+          catalog-url: ${{ env.OFFICIAL_CATALOG_URL }}
+          packages: ${{ needs.build.outputs.official_dirs != '' && format('{0}/packages', runner.temp) || '' }}
+          drop: ${{ inputs.drop }}
+          allow-missing: ${{ env.ALLOW_MISSING }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages-official
+          path: dist/official
+          retention-days: 90
+          if-no-files-found: error
 
   deploy:
     needs: release
@@ -165,5 +271,67 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages-community
+          path: dist
+
+      - name: Keep the published official catalog
+        run: |
+          set -euo pipefail
+          url="${OFFICIAL_CATALOG_URL}"
+          if [[ -z "$url" ]]; then
+            owner="${GITHUB_REPOSITORY%%/*}"
+            url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/official/catalog.v1.json"
+          fi
+          bash .github/scripts/preserve-pages.sh "$url" dist/official/catalog.v1.json true
+
+      - name: Check site root
+        run: test -f dist/catalog.v1.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
+
+  deploy-official:
+    needs: [release-official, deploy]
+    if: needs.release-official.result == 'success' && needs.deploy.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages-community
+          path: dist
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: pages-official
+          path: dist/official
+
+      - name: Check both catalogs
+        run: |
+          test -f dist/catalog.v1.json
+          test -f dist/official/catalog.v1.json
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
       - id: deployment
         uses: actions/deploy-pages@v5

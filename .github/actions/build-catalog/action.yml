@@ -1,19 +1,24 @@
 name: Build and sign catalog
 description: >
   Builds the next catalog index from the published catalog plus new packages,
-  signs it with the community key and stages dist/ (catalog.v1.json, the
-  committed, master-signed revocations.json, and the website data from
-  site-data) for GitHub Pages.
+  signs it with license-tool sign-catalog and stages dist/ for GitHub Pages.
+  kind=community (default) writes dist/catalog.v1.json, copies revocations.json
+  and the website data. kind=official writes dist/official/catalog.v1.json
+  (120-day lifetime, app.purrform.* only) and its website data. Both kinds use
+  the same sign-catalog command; the key and the output path differ.
   Needs bun and license-tool on PATH.
 inputs:
+  kind:
+    description: community (default) or official.
+    default: community
   signing-key:
-    description: Community catalog secret key (base64url seed).
+    description: Catalog secret key (base64url seed). Community or official, matching kind.
     required: true
   public-key:
-    description: Community catalog public key (base64url) to verify the previous catalog.
+    description: Public key (base64url) used to verify the previous catalog.
     default: ""
   catalog-url:
-    description: Published catalog URL (see fetch-catalog).
+    description: Published catalog URL for this kind (see fetch-catalog).
     default: ""
   packages:
     description: Directory of new .purrext / .purrpop / .purrtheme files; empty for a re-sign.
@@ -33,12 +38,14 @@ runs:
     - id: previous
       uses: ./.github/actions/fetch-catalog
       with:
+        kind: ${{ inputs.kind }}
         url: ${{ inputs.catalog-url }}
         out: ${{ runner.temp }}/previous.catalog.v1.json
         allow-missing: ${{ inputs.allow-missing }}
     - name: Build index
       shell: bash
       env:
+        KIND: ${{ inputs.kind }}
         FOUND: ${{ steps.previous.outputs.found }}
         PREVIOUS: ${{ runner.temp }}/previous.catalog.v1.json
         PUBLIC_KEY: ${{ inputs.public-key }}
@@ -46,13 +53,20 @@ runs:
         DROP: ${{ inputs.drop }}
       run: |
         set -euo pipefail
-        args=(--repository "$GITHUB_REPOSITORY" --out "${RUNNER_TEMP}/index.json")
+        if [[ "$KIND" != "community" && "$KIND" != "official" ]]; then
+          echo "::error::kind must be community or official"; exit 1
+        fi
+        args=(--repository "$GITHUB_REPOSITORY" --kind "$KIND" --out "${RUNNER_TEMP}/index.json")
         if [[ "$FOUND" == "true" ]]; then
           args+=(--previous "$PREVIOUS")
           if [[ -n "$PUBLIC_KEY" ]]; then
             args+=(--public-key "$PUBLIC_KEY")
           else
-            echo "::warning::COMMUNITY_CATALOG_PUBLIC_KEY is not set; the previous catalog is read unverified"
+            if [[ "$KIND" == "official" ]]; then
+              echo "::warning::OFFICIAL_CATALOG_PUBLIC_KEY is not set; the previous catalog is read unverified"
+            else
+              echo "::warning::COMMUNITY_CATALOG_PUBLIC_KEY is not set; the previous catalog is read unverified"
+            fi
           fi
         fi
         if [[ -n "$PACKAGES" ]]; then
@@ -71,29 +85,49 @@ runs:
     - name: Sign and stage dist/
       shell: bash
       env:
-        COMMUNITY_CATALOG_KEY: ${{ inputs.signing-key }}
+        KIND: ${{ inputs.kind }}
+        CATALOG_SIGNING_KEY: ${{ inputs.signing-key }}
       run: |
         set -euo pipefail
-        if [[ -z "$COMMUNITY_CATALOG_KEY" ]]; then echo "::error::COMMUNITY_CATALOG_KEY is not set"; exit 1; fi
-        mkdir -p dist
+        if [[ "$KIND" == "official" ]]; then
+          key_name="OFFICIAL_CATALOG_KEY"
+          out="dist/official/catalog.v1.json"
+        elif [[ "$KIND" == "community" ]]; then
+          key_name="COMMUNITY_CATALOG_KEY"
+          out="dist/catalog.v1.json"
+        else
+          echo "::error::kind must be community or official"; exit 1
+        fi
+        if [[ -z "$CATALOG_SIGNING_KEY" ]]; then echo "::error::${key_name} is not set"; exit 1; fi
+        mkdir -p "$(dirname "$out")"
         umask 077
         key="$(mktemp "${RUNNER_TEMP}/catalog-key.XXXXXX")"
         trap 'rm -f "$key"' EXIT
-        printf '%s' "$COMMUNITY_CATALOG_KEY" > "$key"
+        printf '%s' "$CATALOG_SIGNING_KEY" > "$key"
         chmod 600 "$key"
-        license-tool sign-catalog "$key" "${RUNNER_TEMP}/index.json" dist/catalog.v1.json
+        license-tool sign-catalog "$key" "${RUNNER_TEMP}/index.json" "$out"
         rm -f "$key"
         umask 022
-        chmod 644 dist/catalog.v1.json
-        # 吊销列表用主密钥离线签名；这里只复制。
-        if [[ -f revocations/revocations.json ]]; then
-          jq -e '.format == "purrform.revocations.v1"' revocations/revocations.json > /dev/null
-          cp revocations/revocations.json dist/revocations.json
-        else
-          echo "::warning::revocations/revocations.json is missing; dist/ ships without it"
+        chmod 644 "$out"
+        if [[ "$KIND" == "community" ]]; then
+          # 吊销列表用主密钥离线签名；这里只复制。官方目录的 revoked 仍是空数组。
+          if [[ -f revocations/revocations.json ]]; then
+            jq -e '.format == "purrform.revocations.v1"' revocations/revocations.json > /dev/null
+            cp revocations/revocations.json dist/revocations.json
+          else
+            echo "::warning::revocations/revocations.json is missing; dist/ ships without it"
+          fi
         fi
-        ls -l dist
+        days="$(jq -r '((.expires_at_unix - .generated_at_unix) / 86400) | floor' "${RUNNER_TEMP}/index.json")"
+        echo "Signed ${out} (lifetime ${days} days)." >> "$GITHUB_STEP_SUMMARY"
+        if [[ "$KIND" == "official" ]]; then
+          echo "Official catalog lifetime is 120 days. Warn at 30 days remaining (the app repo catalog-status default), which still leaves a month on a 120-day catalog." >> "$GITHUB_STEP_SUMMARY"
+        fi
+        ls -l dist dist/official 2>/dev/null || ls -l dist
     - name: Stage website data
       uses: ./.github/actions/site-data
       with:
+        kind: ${{ inputs.kind }}
         catalog-url: ${{ inputs.catalog-url }}
+        catalog-file: ${{ inputs.kind == 'official' && 'dist/official/catalog.v1.json' || 'dist/catalog.v1.json' }}
+        out: ${{ inputs.kind == 'official' && 'dist/official' || 'dist' }}

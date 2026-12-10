@@ -4,8 +4,11 @@ description: >
   nothing has been published yet; any other failure stops the job unless
   allow-missing is true.
 inputs:
+  kind:
+    description: community (default) or official. When url is empty, official uses .../official/catalog.v1.json.
+    default: community
   url:
-    description: Catalog URL; empty means https://<owner>.github.io/<repo>/catalog.v1.json.
+    description: Catalog URL; empty means the Pages URL for kind.
     default: ""
   out:
     description: Where to write the catalog.
@@ -23,6 +26,7 @@ runs:
     - id: fetch
       shell: bash
       env:
+        KIND: ${{ inputs.kind }}
         CATALOG_URL: ${{ inputs.url }}
         OUT: ${{ inputs.out }}
         ALLOW_MISSING: ${{ inputs.allow-missing }}
@@ -31,7 +35,13 @@ runs:
         url="$CATALOG_URL"
         if [[ -z "$url" ]]; then
           owner="${GITHUB_REPOSITORY%%/*}"
-          url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/catalog.v1.json"
+          suffix="catalog.v1.json"
+          if [[ "$KIND" == "official" ]]; then
+            suffix="official/catalog.v1.json"
+          elif [[ "$KIND" != "community" ]]; then
+            echo "::error::kind must be community or official"; exit 1
+          fi
+          url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/${suffix}"
         fi
         if [[ ! "$url" =~ ^https:// ]]; then echo "::error::CATALOG_URL must be https"; exit 1; fi
         status="$(curl -sSL --retry 3 --max-time 30 -o "$OUT" -w '%{http_code}' "$url" || true)"

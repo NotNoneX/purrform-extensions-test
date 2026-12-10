@@ -6,6 +6,7 @@
 
 - `check.yml` 只用 `pull_request` 触发（从不使用 `pull_request_target`），token 只有 `contents: read`，拿不到任何 secret。PR 里的代码只会被 `bun build` 打包，不会被执行；依赖安装带 `--ignore-scripts`。
 - 签名密钥 `COMMUNITY_CATALOG_KEY` 只存在于 Environment `catalog-signing`，只在 main 上的 `publish.yml` / `resign.yml` 里使用：写入 0600 临时文件，签完即删。
+- 官方目录密钥 `OFFICIAL_CATALOG_KEY` 只存在于 Environment `official-catalog`，同样只在 main 上使用，签完即删。社区密钥签不出官方目录能通过的条目：客户端用另一把公钥验证官方目录，并拒绝社区目录里的 `app.purrform.*`。
 - 社区密钥只能签社区目录。客户端拒绝社区目录里任何 `app.purrform.*` 条目，并只从 GitHub Releases 地址下载、校验 SHA-256 与大小。
 - 撤销列表由主密钥离线签名，主密钥从不进入 GitHub。社区密钥泄露时，可以在撤销列表的 `revoked_keys` 里吊销它。
 
@@ -51,6 +52,39 @@
 - 已存在的 Release tag 永远不会被改写：同一文件的 tag 会被复用，内容不同则失败，此时让作者提升版本号。
 - Release 已创建、但目录部署失败时，重新运行即可；目录与 Release 都只追加。
 
+## 官方扩展发布
+
+官方扩展和社区扩展走同一套检查，发布多一步主人批准。`license-tool` 没有单独的官方签名子命令：两份目录都用 `license-tool sign-catalog`，差别是密钥、输出路径和有效期（社区 30 天，官方 120 天）。
+
+1. 改 `official/extensions/<id>/` 或 `official/actions/<id>/`（可以一次改多个），id 以 `app.purrform.` 开头。PR 不能同时改社区目录。
+2. `check.yml` 校验并打包。CODEOWNERS 要求仓库主人评审 `/official/`。
+3. 合并到 main。
+4. `publish.yml` 的 `release-official` 停在 Environment `official-catalog`，等主人批准。
+5. 批准之后为每个新版本创建 Release `<id>@<version>`，签名 `official/catalog.v1.json`，和社区目录一起部署到 Pages：`https://<owner>.github.io/<repo>/official/catalog.v1.json`。
+
+社区目录的发布不等这次批准：社区作业先部署，并带上当时已经公开的官方目录，避免把另一份冲掉。官方作业批准后再部署一次，两份都是这次的产物。官方作业还在等批准时，并发组 `publish` 仍被这次运行占用，其他发布和每日统计会排队；社区目录本身已经先上线。请及时批准。
+
+还没有官方目录时，每周的 `resign.yml` 不会申请批准。第一次发出官方目录之后，每周重签同样要在 `official-catalog` 里批准。有效期 120 天；主仓库 `catalog-status` 的默认预警是到期前 30 天，对这个寿命仍然提前了一个月。
+
+下架某个官方 id：手动运行 `publish.yml`，`drop` 里写上该 id（含 `app.purrform.`）。它只从官方目录移除；社区目录的 `drop` 用法不变。
+
+### 准备 `official-catalog` 环境
+
+1. 在仓库外执行 `license-tool keygen <目录>`。它会同时写出许可证私钥和 `catalog-signing.key`。只把 `catalog-signing.key` 的内容放进 Environment，许可证私钥不要上传。
+2. Settings → Environments → New environment，名字 `official-catalog`。
+3. Deployment branches 只允许 `main`。
+4. Required reviewers 只设仓库主人，不要再加别人。主人账号开启两步验证。
+5. Environment secrets 添加 `OFFICIAL_CATALOG_KEY`，值是 `catalog-signing.key` 里的 base64url 种子。
+6. 把 `catalog-signing.pub` 的内容写入 `.github/config.env` 的 `OFFICIAL_CATALOG_PUBLIC_KEY`（与客户端 `PURRFORM_PLUGIN_CATALOG_PUBLIC_KEY` 相同）。`OFFICIAL_CATALOG_URL` 留空即使用 `https://<owner>.github.io/<repo>/official/catalog.v1.json`。
+7. 第一次发布时若 Pages 上还没有这份目录，把仓库变量 `CATALOG_BOOTSTRAP` 设为 `true`（已有的社区目录仍会照常拉取），发布成功后删掉。
+
+### 官方密钥轮换
+
+1. 再用 `license-tool keygen` 生成一对新的目录密钥。不要把同时生成的许可证私钥放进 GitHub。
+2. 新公钥要先随 Purrform 客户端发版（客户端内置官方目录公钥）。旧客户端在普及之前不认识新签名，换早了会拒绝整份官方目录。
+3. 客户端普及后，把 `OFFICIAL_CATALOG_KEY` 换成新私钥，把 `OFFICIAL_CATALOG_PUBLIC_KEY` 换成新公钥，手动运行 `resign.yml` 并批准 `official-catalog`。
+4. 社区密钥的轮换仍见下一节，两把密钥互不影响。
+
 ## 下架
 
 作者请求或违反收录规则但不危害用户时：
@@ -87,5 +121,5 @@
 
 | 工作流 | 时间（UTC） | 检查 |
 | --- | --- | --- |
-| `resign.yml` | 每周一 03:17 | 失败会让目录在 30 天后过期，需及时处理 |
+| `resign.yml` | 每周一 03:17 | 社区目录失败会在 30 天后过期。官方目录 120 天，作业要主人批准；批准期间并发组被占用 |
 | `prune.yml` | 每月 1 日 04:41 | 看 Job Summary 里删除的 tag 是否符合预期 |
