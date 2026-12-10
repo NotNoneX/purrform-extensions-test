@@ -123,3 +123,7 @@
 | --- | --- | --- |
 | `resign.yml` | 每周一 03:17 | 社区目录失败会在 30 天后过期。官方目录 120 天，作业要主人批准；批准期间并发组被占用 |
 | `prune.yml` | 每月 1 日 04:41 | 看 Job Summary 里删除的 tag 是否符合预期 |
+
+## 官方目录第一次发布
+
+第一次发布时 Pages 上还没有 `official/catalog.v1.json`，签名步骤会因为 404 停下。在仓库 Variables 里设 `OFFICIAL_CATALOG_BOOTSTRAP=true`，跑一次 Publish（手动触发即可），批准 `official-catalog`，成功后删掉这个变量。社区目录用的是另一个开关 `CATALOG_BOOTSTRAP`，互不影响。

@@ -41,6 +41,8 @@ concurrency:
 env:
   # 仅在第一次发布、还没有目录时为 "true"。官方目录第一次发布同样靠它。
   ALLOW_MISSING: ${{ vars.CATALOG_BOOTSTRAP == 'true' && 'true' || 'false' }}
+  # 官方目录第一次发布用单独的开关（OFFICIAL_CATALOG_BOOTSTRAP），社区目录照旧严格。
+  ALLOW_MISSING_OFFICIAL: ${{ vars.OFFICIAL_CATALOG_BOOTSTRAP == 'true' && 'true' || 'false' }}
 
 jobs:
   build:
@@ -251,7 +253,7 @@ jobs:
           catalog-url: ${{ env.OFFICIAL_CATALOG_URL }}
           packages: ${{ needs.build.outputs.official_dirs != '' && format('{0}/packages', runner.temp) || '' }}
           drop: ${{ inputs.drop }}
-          allow-missing: ${{ env.ALLOW_MISSING }}
+          allow-missing: ${{ env.ALLOW_MISSING_OFFICIAL }}
 
       - uses: actions/upload-artifact@v7
         with:
