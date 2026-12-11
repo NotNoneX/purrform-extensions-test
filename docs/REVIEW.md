@@ -127,3 +127,12 @@
 ## 官方目录第一次发布
 
 第一次发布时 Pages 上还没有 `official/catalog.v1.json`，签名步骤会因为 404 停下。在仓库 Variables 里设 `OFFICIAL_CATALOG_BOOTSTRAP=true`，跑一次 Publish（手动触发即可），批准 `official-catalog`，成功后删掉这个变量。社区目录用的是另一个开关 `CATALOG_BOOTSTRAP`，互不影响。
+
+## Pages 上的官方目录丢了
+
+症状：`https://<owner>.github.io/<repo>/official/catalog.v1.json` 返回 404，Publish 的 `release-official` 报 `could not download … (HTTP 404)`。不要打开 `OFFICIAL_CATALOG_BOOTSTRAP`：那会从 sequence 1 重新签，已经收过更高 sequence 的 App 会拒收。
+
+1. 在 Actions 里找最近一次成功的 Publish（`deploy-official` 是绿的），记下运行 id。它的 `pages-official` 产物保留 90 天。
+2. 手动运行 Website stats，`restore_official_run` 填这个 id。它把那份签过名的目录原样放回 Pages，签名和 sequence 都不变。
+3. 打开官方目录地址确认 200，再重跑失败的 Publish。
+

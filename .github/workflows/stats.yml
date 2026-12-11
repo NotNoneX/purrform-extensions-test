@@ -9,9 +9,16 @@ on:
     # 每天 04:41 UTC（避开整点）。
     - cron: "41 4 * * *"
   workflow_dispatch:
+    inputs:
+      restore_official_run:
+        description: Pages 上丢了官方目录时，从这次 Publish 运行的 pages-official 产物恢复（填运行 id，见 docs/REVIEW.md）
+        required: false
+        default: ""
 
 permissions:
   contents: read
+  # 恢复官方目录时读别的运行的产物。
+  actions: read
 
 # 与 publish / resign / prune 共用：同一时间只有一个 Pages 写入者。
 concurrency:
@@ -48,6 +55,23 @@ jobs:
           url: ${{ env.OFFICIAL_CATALOG_URL }}
           out: dist/official/catalog.v1.json
           allow-missing: "true"
+
+      # 签过名的目录原样放回，签名和 sequence 都不变；只在 Pages 上没有官方目录时用。
+      - name: Check restore input
+        if: inputs.restore_official_run != ''
+        env:
+          RUN: ${{ inputs.restore_official_run }}
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]] || { echo "::error::restore_official_run must be a run id"; exit 1; }
+
+      - name: Restore official catalog from an earlier run
+        if: inputs.restore_official_run != '' && hashFiles('dist/official/catalog.v1.json') == ''
+        uses: actions/download-artifact@v8
+        with:
+          name: pages-official
+          path: dist/official
+          run-id: ${{ inputs.restore_official_run }}
+          github-token: ${{ github.token }}
 
       - name: Copy published revocations
         env:
