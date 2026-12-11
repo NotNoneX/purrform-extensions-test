@@ -44,7 +44,13 @@ runs:
           url="https://${owner,,}.github.io/${GITHUB_REPOSITORY#*/}/${suffix}"
         fi
         if [[ ! "$url" =~ ^https:// ]]; then echo "::error::CATALOG_URL must be https"; exit 1; fi
+        # 目标目录（如 dist/official/）可能还不存在：curl 写不进去时照样报 200，后面会当成没有这份目录，
+        # 部署出去的 Pages 就把它冲掉了。先建目录，200 也要确认文件真的写下来了。
+        mkdir -p "$(dirname "$OUT")"
         status="$(curl -sSL --retry 3 --max-time 30 -o "$OUT" -w '%{http_code}' "$url" || true)"
+        if [[ "$status" == "200" && ! -s "$OUT" ]]; then
+          echo "::error::downloaded ${url} but ${OUT} is empty"; exit 1
+        fi
         if [[ "$status" == "200" ]]; then
           echo "found=true" >> "$GITHUB_OUTPUT"
         elif [[ "$status" == "404" && "$ALLOW_MISSING" == "true" ]]; then
