@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "app.purrform.system-stats",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "min_api": 1,
   "name": { "en": "System Status", "zh-Hans": "系统状态" },
   "description": {
@@ -19,7 +19,7 @@
         "icon": "gauge.with.dots.needle.33percent",
         "handler": "sample",
         "mode": "capsule",
-        "interval_seconds": 2,
+        "interval_seconds": 1,
         "blocks": [
           { "id": "cpu", "title": { "en": "CPU", "zh-Hans": "CPU" }, "icon": "cpu" },
           { "id": "memory", "title": { "en": "Memory", "zh-Hans": "内存" }, "icon": "memorychip" },

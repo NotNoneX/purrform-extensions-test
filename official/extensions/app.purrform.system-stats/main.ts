@@ -1,7 +1,7 @@
 import { system } from "@purrform/api"
 
 // 官方插件「系统状态」（ADR-0045）：积木胶囊里的 CPU、内存、电池、网络。积木默认不摆上屏幕，
-// 用户在「轻量工具 › 积木胶囊」的「隐藏的积木」里挑。宿主每 2 秒最多跑一次，组收起时放慢到 30 秒。
+// 用户在扩展详情「会用到 · 积木胶囊」里逐块打开。宿主每秒最多跑一次，组收起时放慢到 30 秒。
 
 const zh = (c: PurrformContext) => c.locale.startsWith("zh")
 
