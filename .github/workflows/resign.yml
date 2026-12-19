@@ -1,9 +1,10 @@
 # 每周重签。用已发布目录重建，序号 + 1、过期时间重新计算，
 # 不发新 Release。社区目录 30 天；官方目录 120 天。
-# 官方作业在 Environment official-catalog 里，要主人批准。
+# 定时运行只重签社区目录，不需要批准，几分钟内跑完。
+# 官方目录只在手动运行（workflow_dispatch）时重签，作业在 Environment official-catalog 里，要主人批准。
+# 定时运行里不留等批准的作业：等批准时整个并发组 publish 被占着，发布和每日统计都排不上。
+# 主仓库每周检查官方目录，剩不到 21 天就报错，看到再手动运行这里。
 # 还没有官方目录时不申请批准（探测为 404 就跳过）。
-# 提前量按 30 天算：主仓库 catalog-status 的默认 --warn-days。
-# 120 天寿命下，批准晚两周也不会撞上过期。
 name: Re-sign catalog
 
 on:
@@ -11,6 +12,11 @@ on:
     # 每周一 03:17 UTC（避开整点，躲开调度高峰）。
     - cron: "17 3 * * 1"
   workflow_dispatch:
+    inputs:
+      official:
+        description: 同时重签官方目录（要在 official-catalog 里批准）
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,6 +27,7 @@ concurrency:
 
 jobs:
   probe-official:
+    if: github.event_name == 'workflow_dispatch' && inputs.official
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -81,7 +88,7 @@ jobs:
 
   sign-official:
     needs: probe-official
-    if: needs.probe-official.outputs.found == 'true'
+    if: github.event_name == 'workflow_dispatch' && inputs.official && needs.probe-official.outputs.found == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: official-catalog
