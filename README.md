@@ -110,10 +110,14 @@ plugin-tool pack extensions/<id> <输出文件>.purrext
 
 扩展作者不用碰这些：本地开发用 npm 包 `@purrform/api` 带的 `plugin-tool`。
 
+## 许可证
+
+整个仓库以 MIT 许可证发布（[LICENSE](LICENSE)），包括官方扩展源码、工作流和工具脚本。社区投稿按同一许可证提交，PR 模板里会请作者确认；扩展用到的第三方依赖需要与 MIT 兼容。`plugin-tool`、`license-tool` 的预编译程序不在仓库里，不属于这份许可证。
+
 ## English
 
 This repository publishes Purrform extensions, selection actions and themes. Official items live under `official/` (ids start with `app.purrform.`); community authors open one pull request per item under `extensions/`, `actions/` or `themes/`.
 
 `check.yml` validates and packs every pull request with a read-only token and no secrets. After merge, `publish.yml` creates an immutable Release `<id>@<version>` and signs two catalogs with `license-tool sign-catalog`: the community catalog in the `catalog-signing` environment (merging is the gate), and the official catalog in the `official-catalog` environment (the owner approves each run). Both are deployed to GitHub Pages, where the Purrform app and website read them directly. `resign.yml` re-signs the community catalog every week without approval; the official catalog (120 days) is re-signed by running it manually and approving. `prune.yml` removes releases neither catalog references, and `stats.yml` refreshes the unsigned website data daily.
 
-See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) to write an extension, [docs/REVIEW.md](docs/REVIEW.md) for maintenance and [docs/SETUP.md](docs/SETUP.md) to set up the repository (Chinese).
+Everything in this repository is MIT licensed, and contributions are accepted under the same license. See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) to write an extension, [docs/REVIEW.md](docs/REVIEW.md) for maintenance and [docs/SETUP.md](docs/SETUP.md) to set up the repository (Chinese).

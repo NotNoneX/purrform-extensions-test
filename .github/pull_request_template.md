@@ -22,7 +22,7 @@
 - [ ] 本地 `plugin-tool validate`（主题：`plugin-tool theme validate`）通过
 - [ ] 有依赖时提交了 `bun.lock`，没有提交 `node_modules/` 或打包产物
 - [ ] 代码不上传用户数据到 `declares.network` 之外的地方，不混淆、不动态下载并执行代码
-- [ ] 我有权以本仓库许可证发布这些代码与图标
+- [ ] 我有权以 MIT 许可证（见仓库根目录 `LICENSE`）发布这些代码与图标；第三方依赖的许可证与 MIT 兼容
 
 ## 官方扩展（只给 `official/`；社区投稿不要填）
 
