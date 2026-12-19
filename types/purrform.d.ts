@@ -397,6 +397,12 @@ interface PurrformInput {
   form?: Record<string, string | boolean>
   /** 调用本处理函数的 push / run 动作的 `payload`。 */
   payload?: unknown
+  /** `drop` 命令（ADR-0049）：拖到快捷轮盘这一格时是 `"drop"`。 */
+  event?: string
+  /** `drop` 命令：松在哪片扇叶上（`drop.options` 里的 `id`）。 */
+  option?: string
+  /** `drop` 命令拖进来的东西：文件或文件夹给 `path`（这次授权给本扩展），网址给 `url`，文字给 `text`。 */
+  items?: ({ path: string } | { url: string } | { text: string })[]
 }
 
 interface PurrformContext {

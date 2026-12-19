@@ -3,7 +3,7 @@
 # 定时运行只重签社区目录，不需要批准，几分钟内跑完。
 # 官方目录只在手动运行（workflow_dispatch）时重签，作业在 Environment official-catalog 里，要主人批准。
 # 定时运行里不留等批准的作业：等批准时整个并发组 publish 被占着，发布和每日统计都排不上。
-# 主仓库每周检查官方目录，剩不到 21 天就报错，看到再手动运行这里。
+# 定时运行另有一个只读作业看官方目录还剩几天，剩不到 21 天就失败，GitHub 会发邮件提醒手动重签。
 # 还没有官方目录时不申请批准（探测为 404 就跳过）。
 name: Re-sign catalog
 
@@ -46,6 +46,44 @@ jobs:
           url: ${{ env.OFFICIAL_CATALOG_URL }}
           out: ${{ runner.temp }}/official.catalog.v1.json
           allow-missing: "true"
+
+  # 只读：不签名、不用密钥。目录的签名由 App 验证，这里只读出过期时间。
+  official-expiry:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/load-config
+
+      - id: fetch
+        uses: ./.github/actions/fetch-catalog
+        with:
+          kind: official
+          url: ${{ env.OFFICIAL_CATALOG_URL }}
+          out: ${{ runner.temp }}/official.catalog.v1.json
+          allow-missing: "true"
+
+      - name: Days left on the official catalog
+        if: steps.fetch.outputs.found == 'true'
+        env:
+          FILE: ${{ runner.temp }}/official.catalog.v1.json
+          WARN_DAYS: "21"
+        run: |
+          python3 -I - <<'EOF'
+          import base64, json, os, sys, time
+          doc = json.load(open(os.environ["FILE"], encoding="utf-8"))
+          raw = doc["payload"]
+          payload = json.loads(base64.urlsafe_b64decode(raw.replace("+", "-").replace("/", "_") + "=" * (-len(raw) % 4)))
+          left = (payload["expires_at_unix"] - time.time()) / 86400
+          print(f"official catalog: sequence {payload['sequence']}, {left:.0f} days left")
+          if left < int(os.environ["WARN_DAYS"]):
+              print(f"::error::official catalog expires in {left:.0f} days; run Re-sign catalog manually and approve official-catalog")
+              sys.exit(1)
+          EOF
 
   sign:
     runs-on: ubuntu-24.04
