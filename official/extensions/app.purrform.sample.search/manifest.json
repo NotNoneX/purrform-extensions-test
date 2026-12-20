@@ -17,14 +17,6 @@
     "selected_text",
     "open_url"
   ],
-  "declares": {
-    "network": [
-      "www.google.com",
-      "www.bing.com",
-      "duckduckgo.com",
-      "www.baidu.com"
-    ]
-  },
   "contributes": {
     "settings": [
       {

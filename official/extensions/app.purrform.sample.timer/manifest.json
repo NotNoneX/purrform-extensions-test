@@ -13,6 +13,7 @@
   },
   "author": "Purrform",
   "icon": "timer",
+  "runtime": "bun",
   "permissions": [],
   "contributes": {
     "commands": [

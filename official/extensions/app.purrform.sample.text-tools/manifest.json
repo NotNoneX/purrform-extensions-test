@@ -13,6 +13,7 @@
   },
   "author": "Purrform",
   "icon": "character.textbox",
+  "runtime": "bun",
   "permissions": [
     "write_clipboard",
     "insert_text"
