@@ -39,8 +39,8 @@ describe("checkPullRequest", () => {
     ])
   })
 
-  test("maps actions and themes to their package kinds", () => {
-    expect(checkPullRequest([add("actions/com.example.pop/manifest.json")]).projects[0]!.ext).toBe("purrpop")
+  test("maps extensions and themes to their package kinds", () => {
+    expect(checkPullRequest([add("extensions/com.example.pop/manifest.json")]).projects[0]!.ext).toBe("purrext")
     const theme = checkPullRequest([add("themes/com.example.dusk/theme.json")]).projects[0]!
     expect(theme.ext).toBe("purrtheme")
     expect(theme.manifest).toBe("themes/com.example.dusk/theme.json")
@@ -81,15 +81,15 @@ describe("checkPullRequest", () => {
     const ok = checkPullRequest([
       add("official/extensions/app.purrform.calc/manifest.json"),
       add("official/extensions/app.purrform.calc/main.ts"),
-      add("official/actions/app.purrform.pop/manifest.json"),
+      add("official/extensions/app.purrform.pop/manifest.json"),
     ])
     expect(ok.errors).toEqual([])
     expect(ok.projects.map((project) => project.dir)).toEqual([
       "official/extensions/app.purrform.calc",
-      "official/actions/app.purrform.pop",
+      "official/extensions/app.purrform.pop",
     ])
     expect(ok.projects.every((project) => project.official)).toBe(true)
-    expect(ok.projects.map((project) => project.ext)).toEqual(["purrext", "purrpop"])
+    expect(ok.projects.map((project) => project.ext)).toEqual(["purrext", "purrext"])
 
     const mixed = checkPullRequest([add("extensions/com.example.a/main.ts"), add("official/extensions/app.purrform.calc/main.ts")])
     expect(mixed.errors.join("\n")).toContain("not both")
@@ -108,7 +108,7 @@ describe("pendingProjects and namedProject", () => {
   project("extensions/com.example.a", "manifest.json", "1.1.0")
   project("extensions/com.example.b", "manifest.json", "1.0.0")
   project("themes/com.example.t", "theme.json", "1.0.0")
-  mkdirSync(join(root, "actions/com.example.empty"), { recursive: true })
+  mkdirSync(join(root, "extensions/com.example.empty"), { recursive: true })
 
   test("lists projects whose current version is not published", () => {
     const published = (id: string, version: string) => ({ manifest: { id, version }, sha256: "", size: 1, package: "", summary: {} })
@@ -132,16 +132,16 @@ describe("pendingProjects and namedProject", () => {
     }
     write("extensions/com.example.a", "1.0.0")
     write("official/extensions/app.purrform.calc", "1.0.0")
-    write("official/actions/app.purrform.pop", "2.0.0")
+    write("official/extensions/app.purrform.pop", "2.0.0")
     const published = (id: string, version: string) => ({ manifest: { id, version }, sha256: "", size: 1, package: "", summary: {} })
     const community = { ...emptyIndex(), plugins: [published("com.example.a", "1.0.0"), published("app.purrform.calc", "9.0.0")] }
     const official = { ...emptyIndex(), plugins: [published("app.purrform.calc", "1.0.0")] }
     const pending = pendingProjects(officialRoot, community, official)
     expect(pending.errors).toEqual([])
-    expect(pending.projects.map((project) => `${project.dir} official=${project.official}`)).toEqual(["official/actions/app.purrform.pop official=true"])
+    expect(pending.projects.map((project) => `${project.dir} official=${project.official}`)).toEqual(["official/extensions/app.purrform.pop official=true"])
     expect(pendingProjects(officialRoot, community).projects.map((project) => project.dir)).toEqual([
       "official/extensions/app.purrform.calc",
-      "official/actions/app.purrform.pop",
+      "official/extensions/app.purrform.pop",
     ])
     expect(namedProject("official/extensions/app.purrform.calc", officialRoot).projects[0]?.official).toBe(true)
     write("official/extensions/com.example.nope", "1.0.0")

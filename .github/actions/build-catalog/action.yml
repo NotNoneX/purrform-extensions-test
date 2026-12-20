@@ -21,7 +21,7 @@ inputs:
     description: Published catalog URL for this kind (see fetch-catalog).
     default: ""
   packages:
-    description: Directory of new .purrext / .purrpop / .purrtheme files; empty for a re-sign.
+    description: Directory of new .purrext / .purrtheme files; empty for a re-sign.
     default: ""
   drop:
     description: Space-separated ids to delist.
@@ -71,7 +71,7 @@ runs:
         fi
         if [[ -n "$PACKAGES" ]]; then
           shopt -s nullglob
-          for file in "$PACKAGES"/*.purrext "$PACKAGES"/*.purrpop "$PACKAGES"/*.purrtheme; do
+          for file in "$PACKAGES"/*.purrext "$PACKAGES"/*.purrtheme; do
             args+=(--package "$file")
           done
         fi

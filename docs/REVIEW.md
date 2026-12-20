@@ -56,7 +56,7 @@
 
 官方扩展和社区扩展走同一套检查，发布多一步主人批准。`license-tool` 没有单独的官方签名子命令：两份目录都用 `license-tool sign-catalog`，差别是密钥、输出路径和有效期（社区 30 天，官方 120 天）。
 
-1. 改 `official/extensions/<id>/` 或 `official/actions/<id>/`（可以一次改多个），id 以 `app.purrform.` 开头。PR 不能同时改社区目录。
+1. 改 `official/extensions/<id>/`（可以一次改多个），id 以 `app.purrform.` 开头。PR 不能同时改社区目录。
 2. `check.yml` 校验并打包。CODEOWNERS 要求仓库主人评审 `/official/`。
 3. 合并到 main。
 4. `publish.yml` 的 `release-official` 停在 Environment `official-catalog`，等主人批准。

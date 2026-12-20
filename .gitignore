@@ -1,6 +1,5 @@
 node_modules/
 *.purrext
-*.purrpop
 *.purrtheme
 # Written by the workflows and deployed to GitHub Pages, never committed.
 dist/*

@@ -94,7 +94,7 @@ jobs:
             echo
             echo "From \`plugin-tool scan\`. Hints are not failures; the reviewer reads the code either way."
             echo
-            for file in "$PACKAGES"/*.purrext "$PACKAGES"/*.purrpop; do
+            for file in "$PACKAGES"/*.purrext; do
               [[ -f "$file" ]] || continue
               echo "#### $(basename "$file")"
               echo

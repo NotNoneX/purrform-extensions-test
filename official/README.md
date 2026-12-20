@@ -1,17 +1,16 @@
 # 官方扩展
 
-这里只放 Purrform 自己发布的扩展和划词动作。社区投稿不要改这个目录，见 `docs/CONTRIBUTING.md`。
+这里只放 Purrform 自己发布的扩展。社区投稿不要改这个目录，见 `docs/CONTRIBUTING.md`。
 
 ## 布局
 
 ```text
 official/extensions/<id>/    扩展，清单 manifest.json，打包为 .purrext
-official/actions/<id>/       划词动作，清单 manifest.json，打包为 .purrpop
 ```
 
 没有官方主题。`id` 必须是反向域名，并且以 `app.purrform.` 开头；目录名等于 `id`。允许的文件与社区项目相同（见 `docs/CONTRIBUTING.md`）。
 
-一次 PR 可以改一个或多个官方项目，但不能同时改 `extensions/`、`actions/`、`themes/`，也不能改项目以外的文件。`/official/` 的 CODEOWNERS 只有仓库主人。
+一次 PR 可以改一个或多个官方项目，但不能同时改 `extensions/`、`themes/`，也不能改项目以外的文件。`/official/` 的 CODEOWNERS 只有仓库主人。
 
 ## 发布
 

@@ -1,6 +1,6 @@
 # 投稿指南
 
-本仓库收录 Purrform 的社区扩展、划词动作和主题。合并后由工作流自动打包、发布到 GitHub Releases，并写入签名的社区目录，用户在 Purrform 里即可安装。
+本仓库收录 Purrform 的社区扩展和主题。合并后由工作流自动打包、发布到 GitHub Releases，并写入签名的社区目录，用户在 Purrform 里即可安装。
 
 `official/` 只放 Purrform 自己的官方扩展，不接受社区投稿。社区 PR 不要改这个目录，也不要使用 `app.purrform.` 开头的 id。
 
@@ -16,8 +16,7 @@
 
 | 类型 | 目录 | 清单 | 产物 |
 | --- | --- | --- | --- |
-| 扩展 | `extensions/<id>/` | `manifest.json`（`contributes.commands` 等） | `.purrext` |
-| 划词动作 | `actions/<id>/` | `manifest.json`（`contributes.selection`） | `.purrpop` |
+| 扩展 | `extensions/<id>/` | `manifest.json`（`contributes` 里的命令、划词浮条功能、积木等，可以同时有） | `.purrext` |
 | 主题 | `themes/<id>/` | `theme.json` | `.purrtheme` |
 
 允许的文件：`manifest.json` / `theme.json`、`main.ts`（或 `main.mjs` / `main.js`）及其他 `.ts` / `.js` / `.json` 源文件、`package.json` + `bun.lock`、`tsconfig.json`、`README.md`、`CHANGELOG.md`、`LICENSE`、`.gitignore`、顶层的 `.png` / `.jpg` 图标。不要提交 `node_modules/` 和打包产物。

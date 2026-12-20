@@ -1,6 +1,6 @@
 # Purrform 扩展仓库
 
-Purrform 的扩展、划词动作和主题都从这里发布。官方扩展放在 `official/`，社区作者通过 Pull Request 提交到 `extensions/`、`actions/`、`themes/`。合并后，GitHub Actions 打包、建 Release，并签名两份目录：官方目录和社区目录，部署在本仓库的 GitHub Pages。Purrform App 的扩展中心和官网扩展页都直接读这两份目录，发布扩展不需要发新版 App，也不需要重建官网。
+Purrform 的扩展和主题都从这里发布。一个扩展可以同时给启动器、划词浮条、灵动小岛、积木胶囊、菜单栏和快捷轮盘加功能。官方扩展放在 `official/`，社区作者通过 Pull Request 提交到 `extensions/`、`themes/`。合并后，GitHub Actions 打包、建 Release，并签名两份目录：官方目录和社区目录，部署在本仓库的 GitHub Pages。Purrform App 的扩展中心和官网扩展页都直接读这两份目录，发布扩展不需要发新版 App，也不需要重建官网。
 
 - 想写一个扩展：看 [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)。
 - 维护者评审、下架、紧急撤销、密钥轮换：看 [docs/REVIEW.md](docs/REVIEW.md)。
@@ -23,10 +23,8 @@ English summary at the end.
 
 ```text
 extensions/<id>/                 社区扩展（打包为 .purrext）
-actions/<id>/                    社区划词动作（.purrpop）
 themes/<id>/                     社区主题（.purrtheme）
 official/extensions/<id>/        官方扩展，id 以 app.purrform. 开头
-official/actions/<id>/           官方划词动作，同上
 revocations/                     撤销列表：source.json（明文）与 revocations.json（离线签名）
 tools/                           工作流用的 TypeScript 脚本（bun 运行）与单元测试
 types/purrform.d.ts              扩展 API 类型，与 @purrform/api 同步
@@ -77,7 +75,7 @@ plugin-tool pack extensions/<id> <输出文件>.purrext
 | 文件 | 触发 | 作用 |
 |---|---|---|
 | `check.yml` | `pull_request` | 只读、无密钥：检查改动范围、校验、打包、比较版本，在 Job Summary 列出权限变化 |
-| `publish.yml` | push 到 main（`extensions/`、`actions/`、`themes/`、`official/`、`revocations/revocations.json`）、手动 | 打包新版本、建 Release、签名社区目录并部署。有官方项目时，另在 `official-catalog` 等主人批准后签名官方目录，再部署一次 |
+| `publish.yml` | push 到 main（`extensions/`、`themes/`、`official/`、`revocations/revocations.json`）、手动 | 打包新版本、建 Release、签名社区目录并部署。有官方项目时，另在 `official-catalog` 等主人批准后签名官方目录，再部署一次 |
 | `resign.yml` | 每周一自动、手动 | 自动运行只重签社区目录，不需要批准，并检查官方目录还剩几天（不到 21 天时失败提醒）。手动运行时默认连官方目录一起重签，官方那一步要主人批准 |
 | `prune.yml` | 每月 1 日、手动（默认 dry-run） | 删除两份目录都不再引用的 Release 与 tag |
 | `stats.yml` | 每天、手动 | 不签名：原样复制两份目录和撤销列表，重新生成 `stats.json` 与 `icons/` 后部署。手动运行时可以从之前的 Publish 产物恢复丢掉的官方目录 |
@@ -116,7 +114,7 @@ plugin-tool pack extensions/<id> <输出文件>.purrext
 
 ## English
 
-This repository publishes Purrform extensions, selection actions and themes. Official items live under `official/` (ids start with `app.purrform.`); community authors open one pull request per item under `extensions/`, `actions/` or `themes/`.
+This repository publishes Purrform extensions and themes. Official items live under `official/` (ids start with `app.purrform.`); community authors open one pull request per item under `extensions/` or `themes/`.
 
 `check.yml` validates and packs every pull request with a read-only token and no secrets. After merge, `publish.yml` creates an immutable Release `<id>@<version>` and signs two catalogs with `license-tool sign-catalog`: the community catalog in the `catalog-signing` environment (merging is the gate), and the official catalog in the `official-catalog` environment (the owner approves each run). Both are deployed to GitHub Pages, where the Purrform app and website read them directly. `resign.yml` re-signs the community catalog every week without approval; the official catalog (120 days) is re-signed by running it manually and approving. `prune.yml` removes releases neither catalog references, and `stats.yml` refreshes the unsigned website data daily.
 

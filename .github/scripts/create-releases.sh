@@ -40,7 +40,7 @@ release_one() {
 }
 
 shopt -s nullglob
-files=("$packages"/*.purrext "$packages"/*.purrpop "$packages"/*.purrtheme)
+files=("$packages"/*.purrext "$packages"/*.purrtheme)
 if [[ "${#files[@]}" -eq 0 ]]; then
   echo "::error::no packages in ${packages}"; exit 1
 fi

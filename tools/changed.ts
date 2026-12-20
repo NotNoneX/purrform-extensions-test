@@ -4,7 +4,7 @@
 //   bun tools/changed.ts --mode pending [--catalog <catalog.v1.json>] [--public-key <b64url>]
 //       [--official-catalog <official/catalog.v1.json>] [--official-public-key <b64url>]
 //   bun tools/changed.ts --mode dir     --dir extensions/<id>
-//       --dir 也可以是 actions/<id>、themes/<id>、official/extensions/<id>、official/actions/<id>
+//       --dir 也可以是 themes/<id>、official/extensions/<id>
 //
 // 在 stdout 打印项目的 JSON 数组；消息走 stderr。每个项目带 `official`。
 // `pr`：要么只改一个社区项目，要么只改一个或多个官方项目（都在 `official/` 下），
@@ -150,7 +150,7 @@ export function pendingProjects(root: string, index: CatalogIndex, officialIndex
 export function namedProject(dir: string, root: string): ChangeReport {
   const ref = projectOf(`${dir.replace(/\/+$/, "")}/`)
   if (!ref || ref.inner !== "") {
-    return { projects: [], errors: [`${dir}: expected extensions/<id>, actions/<id>, themes/<id>, official/extensions/<id> or official/actions/<id>`] }
+    return { projects: [], errors: [`${dir}: expected extensions/<id>, themes/<id> or official/extensions/<id>`] }
   }
   const project = describeRef(ref)
   if (!existsSync(join(root, project.manifest))) return { projects: [], errors: [`${project.manifest} does not exist`] }

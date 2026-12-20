@@ -1,5 +1,5 @@
 name: 新扩展提案 / New extension
-description: 提交前先讨论一个新扩展、划词动作或主题的想法。
+description: 提交前先讨论一个新扩展或主题的想法。
 title: "[提案] "
 labels: ["proposal"]
 body:
@@ -21,7 +21,6 @@ body:
       label: 类型
       options:
         - 扩展（extensions/，.purrext）
-        - 划词动作（actions/，.purrpop）
         - 主题（themes/，.purrtheme）
     validations:
       required: true

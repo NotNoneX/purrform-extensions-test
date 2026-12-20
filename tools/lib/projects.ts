@@ -1,11 +1,12 @@
 // 各工具共用的仓库布局规则：项目放在哪、项目可以包含哪些
 // 文件、id 和 Release 名称长什么样。
 //
-// 社区项目在 `extensions/`、`actions/`、`themes/`。
-// 官方项目在 `official/extensions/`、`official/actions/`（没有官方主题）。
+// 社区项目在 `extensions/`、`themes/`。
+// 官方项目在 `official/extensions/`（没有官方主题）。
+// 扩展可以同时有启动器命令、划词浮条功能、积木等，都打成 .purrext。
 
-export type Category = "extensions" | "actions" | "themes"
-export type PackageExt = "purrext" | "purrpop" | "purrtheme"
+export type Category = "extensions" | "themes"
+export type PackageExt = "purrext" | "purrtheme"
 
 export interface CategoryInfo {
   /** 项目根目录的清单文件。 */
@@ -16,12 +17,11 @@ export interface CategoryInfo {
 
 export const CATEGORIES: Record<Category, CategoryInfo> = {
   extensions: { manifest: "manifest.json", ext: "purrext" },
-  actions: { manifest: "manifest.json", ext: "purrpop" },
   themes: { manifest: "theme.json", ext: "purrtheme" },
 }
 
 /** 官方目录收录的类别。主题只在社区目录。 */
-export const OFFICIAL_CATEGORIES: readonly Category[] = ["extensions", "actions"]
+export const OFFICIAL_CATEGORIES: readonly Category[] = ["extensions"]
 
 /** 此前缀下的 id 属于 Purrform 官方目录。 */
 export const RESERVED_PREFIX = "app.purrform."

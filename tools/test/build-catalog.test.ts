@@ -36,7 +36,7 @@ describe("packageUrl", () => {
   })
 
   test("tagOfPackageUrl reads the tag back", () => {
-    expect(tagOfPackageUrl(packageUrl(REPO, "com.example.a", "1.0.0-beta.1", "purrpop"))).toBe("com.example.a@1.0.0-beta.1")
+    expect(tagOfPackageUrl(packageUrl(REPO, "com.example.a", "1.0.0-beta.1", "purrext"))).toBe("com.example.a@1.0.0-beta.1")
     expect(tagOfPackageUrl("https://example.com/x.purrext")).toBeNull()
   })
 })
@@ -61,13 +61,13 @@ describe("buildIndex", () => {
   })
 
   test("puts themes in themes and plugins in plugins", () => {
-    const index = buildIndex(emptyIndex(), [packed("com.example.t", "1.0.0", "purrtheme"), packed("com.example.p", "1.0.0", "purrpop")], {
+    const index = buildIndex(emptyIndex(), [packed("com.example.t", "1.0.0", "purrtheme"), packed("com.example.p", "1.0.0", "purrext")], {
       repository: REPO,
       now: NOW,
     })
     expect(index.themes.map((e) => e.manifest.id)).toEqual(["com.example.t"])
     expect(index.plugins.map((e) => e.package)).toEqual([
-      "https://github.com/purrform/extensions/releases/download/com.example.p%401.0.0/com.example.p-1.0.0.purrpop",
+      "https://github.com/purrform/extensions/releases/download/com.example.p%401.0.0/com.example.p-1.0.0.purrext",
     ])
   })
 

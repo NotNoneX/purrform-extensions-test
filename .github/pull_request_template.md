@@ -4,7 +4,7 @@
 
 - id：`<reverse-dns id>`
 - 版本：`x.y.z`（必须高于已发布版本）
-- 类型：扩展 / 划词动作 / 主题
+- 类型：扩展 / 主题
 - 新提交 / 更新
 
 ## 改了什么
@@ -26,6 +26,6 @@
 
 ## 官方扩展（只给 `official/`；社区投稿不要填）
 
-- [ ] 这次只改 `official/extensions/` 或 `official/actions/`，可以包含多个官方项目，没有改社区目录
+- [ ] 这次只改 `official/extensions/`，可以包含多个官方项目，没有改社区目录
 - [ ] 每个 id 都以 `app.purrform.` 开头，目录名与清单里的 id 一致
 - [ ] 合并后需要仓库主人在 `official-catalog` 环境批准，才会签名并发布官方目录

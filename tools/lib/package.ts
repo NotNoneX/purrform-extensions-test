@@ -1,6 +1,6 @@
-// 读取打包好的 .purrext / .purrpop / .purrtheme 文件。包是
+// 读取打包好的 .purrext / .purrtheme 文件。包是
 // `plugin-tool pack` / `plugin-tool theme pack` 写出的 JSON 文档：
-// { "format": "purrform.ext" | "purrform.pop" | "purrform.theme", "manifest": {…}, … }。
+// { "format": "purrform.ext" | "purrform.theme", "manifest": {…}, … }。
 
 import { createHash } from "node:crypto"
 import { readFileSync } from "node:fs"
@@ -13,7 +13,6 @@ export const MAX_THEME_BYTES = 3 * 1024 * 1024
 
 const FORMATS: Record<PackageExt, string> = {
   purrext: "purrform.ext",
-  purrpop: "purrform.pop",
   purrtheme: "purrform.theme",
 }
 
@@ -29,7 +28,7 @@ export interface PackedFile {
 
 function extOf(path: string): PackageExt {
   const ext = extname(path).slice(1)
-  if (!Object.hasOwn(FORMATS, ext)) throw new Error(`${basename(path)}: not a .purrext, .purrpop or .purrtheme file`)
+  if (!Object.hasOwn(FORMATS, ext)) throw new Error(`${basename(path)}: not a .purrext or .purrtheme file`)
   return ext as PackageExt
 }
 
