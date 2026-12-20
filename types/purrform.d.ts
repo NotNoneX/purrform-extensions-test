@@ -385,8 +385,6 @@ interface PurrformInput {
   /** 配合 `capture: ["html"]` / `["markdown"]`（尽力而为）。 */
   html?: string
   markdown?: string
-  /** 用户在访达右键菜单里对这些文件或文件夹运行了命令（命令的 `finder` 字段）。 */
-  files?: string[]
   /** 无视图命令运行前输入的一行（`accepts_argument`）。 */
   argument?: string
   /** 命令 `arguments` 的值，以 id 为键。 */
@@ -397,11 +395,13 @@ interface PurrformInput {
   form?: Record<string, string | boolean>
   /** 调用本处理函数的 push / run 动作的 `payload`。 */
   payload?: unknown
-  /** `drop` 命令（ADR-0049）：拖到快捷轮盘这一格时是 `"drop"`。 */
+  /** 动作（`contributes.actions`）运行时是 `"action"`。 */
   event?: string
-  /** `drop` 命令：松在哪片扇叶上（`drop.options` 里的 `id`）。 */
+  /** 动作的 `id`。 */
+  action?: string
+  /** 动作：选中的选项（`options` 里的 `id`）；没有选项时不给。 */
   option?: string
-  /** `drop` 命令拖进来的东西：文件或文件夹给 `path`（这次授权给本扩展），网址给 `url`，文字给 `text`。 */
+  /** 动作拿到的东西：文件或文件夹给 `path`（这次授权给本扩展），网址给 `url`，文字给 `text`；不接输入的动作是空数组。 */
   items?: ({ path: string } | { url: string } | { text: string })[]
 }
 
@@ -520,7 +520,7 @@ declare module "@purrform/api" {
     release(): Promise<boolean>
   }
   /**
-   * 积木胶囊里的积木（ADR-0042、ADR-0044）。积木在清单里声明成 `mode: "capsule"` 的命令，
+   * 积木胶囊里的积木（ADR-0044）。积木在清单里声明成 `mode: "capsule"` 的命令，
    * 处理函数返回这一块的内容（`PurrformCapsuleItem` 或 `null`），宿主按 `interval` /
    * `interval_seconds` / `schedule` 刷新。摆在哪里由用户决定。用户关掉积木胶囊或
    * 「显示扩展的内容」时返回 `unavailable`。

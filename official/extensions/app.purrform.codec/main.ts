@@ -1,18 +1,78 @@
-// 编解码（ADR-0049）：快捷轮盘上的一格，拖进来的文字按选中的扇叶编码或解码，结果复制到剪贴板。
-// 只处理文字：不联网、不读写文件、不调用别的程序。
+// 编解码：一个接文字的动作（contributes.actions），在划词浮条和快捷轮盘上都能用，结果复制到剪贴板。
+// 在 Purrform 的受限环境里运行（runtime: sandbox）：没有 Buffer、网络和文件，Base64 和 UTF-8 自己算。
 
 type Codec = (text: string) => string
+
+const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+function utf8(text: string): number[] {
+  const out: number[] = []
+  for (const ch of text) {
+    const c = ch.codePointAt(0) ?? 0
+    if (c < 0x80) out.push(c)
+    else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 63))
+    else if (c < 0x10000) out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63))
+    else out.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 63), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63))
+  }
+  return out
+}
+
+/** 不是合法 UTF-8（比如解出来的是二进制）时返回 null。 */
+function fromUtf8(bytes: number[]): string | null {
+  let out = ""
+  for (let i = 0; i < bytes.length; ) {
+    const b = bytes[i]
+    const n = b < 0x80 ? 0 : b >> 5 === 6 ? 1 : b >> 4 === 14 ? 2 : b >> 3 === 30 ? 3 : -1
+    if (n < 0) return null
+    let c = n === 0 ? b : b & (0x3f >> n)
+    for (let k = 1; k <= n; k++) {
+      const next = bytes[i + k]
+      if (next === undefined || next >> 6 !== 2) return null
+      c = (c << 6) | (next & 63)
+    }
+    if ((n === 1 && c < 0x80) || (n === 2 && c < 0x800) || (n === 3 && (c < 0x10000 || c > 0x10ffff))) return null
+    if (c >= 0xd800 && c <= 0xdfff) return null
+    out += String.fromCodePoint(c)
+    i += n + 1
+  }
+  return out
+}
+
+function toBase64(bytes: number[]): string {
+  let out = ""
+  for (let i = 0; i < bytes.length; i += 3) {
+    const [a, b, c] = [bytes[i], bytes[i + 1], bytes[i + 2]]
+    out += B64[a >> 2] + B64[((a & 3) << 4) | ((b ?? 0) >> 4)]
+    out += b === undefined ? "=" : B64[((b & 15) << 2) | ((c ?? 0) >> 6)]
+    out += c === undefined ? "=" : B64[c & 63]
+  }
+  return out
+}
+
+function fromBase64(text: string): number[] {
+  const out: number[] = []
+  let buffer = 0
+  let bits = 0
+  for (const ch of text.replace(/=+$/, "")) {
+    buffer = (buffer << 6) | B64.indexOf(ch)
+    bits += 6
+    if (bits >= 8) {
+      bits -= 8
+      out.push((buffer >> bits) & 255)
+    }
+  }
+  return out
+}
 
 const named: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00a0" }
 
 const codecs: Record<string, Codec> = {
-  "base64.encode": (t) => Buffer.from(t, "utf8").toString("base64"),
+  "base64.encode": (t) => toBase64(utf8(t)),
   "base64.decode": (t) => {
     const clean = t.replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/")
     if (!/^[A-Za-z0-9+/]*={0,2}$/.test(clean) || clean.length % 4 === 1) throw new Error("base64")
-    const out = Buffer.from(clean, "base64").toString("utf8")
-    // 解出来不是文字（二进制）时 UTF-8 会出现替换字符。
-    if (out.includes("\ufffd")) throw new Error("base64")
+    const out = fromUtf8(fromBase64(clean))
+    if (out === null) throw new Error("base64")
     return out
   },
   "url.encode": (t) => encodeURIComponent(t),
@@ -63,7 +123,7 @@ export function codec(input: PurrformInput & { option?: string; items?: { text?:
   const zh = context.locale.startsWith("zh")
   const text = input.items?.find((i) => typeof i.text === "string")?.text ?? ""
   const run = codecs[input.option ?? ""]
-  if (!run || !text) return { hud: zh ? "没有拖进文字" : "No text was dropped" }
+  if (!run || !text) return { hud: zh ? "没有文字" : "No text" }
   try {
     const out = run(text)
     return [{ copy: out }, { hud: (zh ? "已复制：" : "Copied: ") + head(out) }]

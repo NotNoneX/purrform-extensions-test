@@ -8,8 +8,8 @@
     "zh-Hans": "编解码"
   },
   "description": {
-    "en": "Put it in a Quick Dial slot. Drag text onto it while holding the trigger key and pick Base64, URL, HTML entities or Unicode escapes. The result is copied.",
-    "zh-Hans": "放到快捷轮盘的一格上。拖着一段文字按住触发键，拖到这一格上，选 Base64、URL、HTML 实体或 Unicode 转义的编码或解码，结果复制到剪贴板。"
+    "en": "Encode or decode text as Base64, URL, HTML entities or Unicode escapes. Select text and pick it on the selection bar, or put it in a Quick Dial slot and drag text onto it. The result is copied.",
+    "zh-Hans": "把文字做 Base64、URL、HTML 实体或 Unicode 转义的编码和解码。选中文字后在划词浮条上选，或者放进快捷轮盘的一格，把文字拖到这一格上。结果复制到剪贴板。"
   },
   "author": "Purrform",
   "icon": "chevron.left.forwardslash.chevron.right",
@@ -17,7 +17,7 @@
     "write_clipboard"
   ],
   "contributes": {
-    "commands": [
+    "actions": [
       {
         "id": "codec",
         "title": {
@@ -26,21 +26,80 @@
         },
         "icon": "chevron.left.forwardslash.chevron.right",
         "handler": "codec",
-        "mode": "drop",
-        "drop": {
-          "text": true,
-          "options": [
-            { "id": "base64.encode", "title": { "en": "Base64 Encode", "zh-Hans": "Base64 编码" }, "icon": "lock" },
-            { "id": "base64.decode", "title": { "en": "Base64 Decode", "zh-Hans": "Base64 解码" }, "icon": "lock.open" },
-            { "id": "url.encode", "title": { "en": "URL Encode", "zh-Hans": "URL 编码" }, "icon": "link" },
-            { "id": "url.decode", "title": { "en": "URL Decode", "zh-Hans": "URL 解码" }, "icon": "link.badge.plus" },
-            { "id": "html.encode", "title": { "en": "HTML Encode", "zh-Hans": "HTML 实体编码" }, "icon": "chevron.left.slash.chevron.right" },
-            { "id": "html.decode", "title": { "en": "HTML Decode", "zh-Hans": "HTML 实体解码" }, "icon": "curlybraces" },
-            { "id": "unicode.encode", "title": { "en": "Unicode Escape", "zh-Hans": "Unicode 转义" }, "icon": "textformat" },
-            { "id": "unicode.decode", "title": { "en": "Unicode Unescape", "zh-Hans": "Unicode 还原" }, "icon": "character" }
-          ]
-        }
+        "input": {
+          "text": true
+        },
+        "options": [
+          {
+            "id": "base64.encode",
+            "title": {
+              "en": "Base64 Encode",
+              "zh-Hans": "Base64 编码"
+            },
+            "icon": "lock"
+          },
+          {
+            "id": "base64.decode",
+            "title": {
+              "en": "Base64 Decode",
+              "zh-Hans": "Base64 解码"
+            },
+            "icon": "lock.open"
+          },
+          {
+            "id": "url.encode",
+            "title": {
+              "en": "URL Encode",
+              "zh-Hans": "URL 编码"
+            },
+            "icon": "link"
+          },
+          {
+            "id": "url.decode",
+            "title": {
+              "en": "URL Decode",
+              "zh-Hans": "URL 解码"
+            },
+            "icon": "link.badge.plus"
+          },
+          {
+            "id": "html.encode",
+            "title": {
+              "en": "HTML Encode",
+              "zh-Hans": "HTML 实体编码"
+            },
+            "icon": "chevron.left.slash.chevron.right"
+          },
+          {
+            "id": "html.decode",
+            "title": {
+              "en": "HTML Decode",
+              "zh-Hans": "HTML 实体解码"
+            },
+            "icon": "curlybraces"
+          },
+          {
+            "id": "unicode.encode",
+            "title": {
+              "en": "Unicode Escape",
+              "zh-Hans": "Unicode 转义"
+            },
+            "icon": "textformat"
+          },
+          {
+            "id": "unicode.decode",
+            "title": {
+              "en": "Unicode Unescape",
+              "zh-Hans": "Unicode 还原"
+            },
+            "icon": "character"
+          }
+        ],
+        "places": [
+          "selection"
+        ]
       }
     ]
-  }
+  },
+  "runtime": "sandbox"
 }
