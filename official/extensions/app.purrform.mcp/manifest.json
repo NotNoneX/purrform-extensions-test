@@ -1,0 +1,85 @@
+{
+  "schema_version": 1,
+  "id": "app.purrform.mcp",
+  "version": "0.1.0",
+  "min_api": 1,
+  "name": {
+    "en": "MCP Tools",
+    "zh-Hans": "MCP 工具"
+  },
+  "description": {
+    "en": "Use the tools of MCP servers: run any tool from the launcher with a form built from its parameters. Tools that take one piece of text also show up on the selection bar.",
+    "zh-Hans": "使用 MCP 服务器的工具：在启动器里运行任意工具，按它的参数生成表单。只接一段文字的工具还会出现在划词浮条上，也能放进快捷轮盘，结果复制到剪贴板。"
+  },
+  "author": "Purrform",
+  "icon": "hammer",
+  "runtime": "bun",
+  "permissions": [
+    "write_clipboard"
+  ],
+  "declares": {
+    "network": [
+      "*"
+    ],
+    "processes": true
+  },
+  "contributes": {
+    "commands": [
+      {
+        "id": "tools",
+        "title": {
+          "en": "MCP Tools",
+          "zh-Hans": "MCP 工具"
+        },
+        "subtitle": {
+          "en": "Run a tool of your MCP servers",
+          "zh-Hans": "运行 MCP 服务器的工具"
+        },
+        "keywords": [
+          "mcp",
+          "tool",
+          "工具"
+        ],
+        "icon": "hammer",
+        "handler": "tools",
+        "mode": "view"
+      },
+      {
+        "id": "servers",
+        "title": {
+          "en": "MCP Servers",
+          "zh-Hans": "MCP 服务器"
+        },
+        "subtitle": {
+          "en": "Add, test and remove servers",
+          "zh-Hans": "添加、测试、删除服务器"
+        },
+        "keywords": [
+          "mcp",
+          "server",
+          "服务器"
+        ],
+        "icon": "server.rack",
+        "handler": "servers",
+        "mode": "view"
+      }
+    ],
+    "action_providers": [
+      {
+        "id": "mcp",
+        "title": {
+          "en": "MCP tools",
+          "zh-Hans": "MCP 工具"
+        },
+        "list": "listActions",
+        "run": "runAction",
+        "input": {
+          "text": true
+        },
+        "places": [
+          "selection"
+        ]
+      }
+    ]
+  }
+}

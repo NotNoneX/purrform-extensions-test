@@ -546,6 +546,12 @@ declare module "@purrform/api" {
       browser?: { url: string; title: string }
     } | null>
   }
+  /** 动作来源（`contributes.action_providers`，ADR-0052）。 */
+  export const actions: {
+    /** 列表变了（例如用户加了一个 MCP 服务器）：宿主稍后重新调用各个 `list`。
+     * 在 `list` 里调用、或清单里没有动作来源时报 `not_allowed_now`。 */
+    refresh(): Promise<null>
+  }
   export const commands: {
     /** 本次调用返回后再运行本扩展的另一条命令。 */
     launch(id: string, args?: Record<string, string>): Promise<boolean>
