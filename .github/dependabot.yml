@@ -1,0 +1,25 @@
+# 依赖定期更新（每周一）：工作流里的 Action 和扩展自己的 npm 依赖（bun.lock）。
+# 每周一个 PR，小版本和补丁版本合在一起；大版本单独开 PR，评估后再合。
+# Bun 本身的版本写在工作流的 bun-version 里，跟着 Purrform 主仓库的 BunInstaller 一起升，不在这里。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+  - package-ecosystem: bun
+    directories:
+      - /official/extensions/*
+      - /extensions/*
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      extensions:
+        patterns: ["*"]
+        update-types: [minor, patch]
