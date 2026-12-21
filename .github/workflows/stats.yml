@@ -38,7 +38,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       # 目录缺失就失败：不能部署一个没有目录的 Pages。
       - name: Fetch published catalog

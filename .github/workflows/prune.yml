@@ -37,7 +37,7 @@ jobs:
 
       - uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
 
       # 目录缺失就在这里失败；对着空列表清理会
       # 删掉每一个 Release。
