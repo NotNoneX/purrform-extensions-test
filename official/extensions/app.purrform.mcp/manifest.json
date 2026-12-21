@@ -8,13 +8,14 @@
     "zh-Hans": "MCP 工具"
   },
   "description": {
-    "en": "Use the tools of MCP servers: run any tool from the launcher with a form built from its parameters. Tools that take one piece of text also show up on the selection bar.",
-    "zh-Hans": "使用 MCP 服务器的工具：在启动器里运行任意工具，按它的参数生成表单。只接一段文字的工具还会出现在划词浮条上，也能放进快捷轮盘，结果复制到剪贴板。"
+    "en": "Run the tools of the MCP servers in Settings from the launcher, with a form built from their parameters. Tools that take one piece of text also show up on the selection bar.",
+    "zh-Hans": "在启动器里运行「设置 › MCP 服务器」里那些服务器的工具，按参数生成表单。只接一段文字的工具还会出现在划词浮条上，也能放进快捷轮盘，结果复制到剪贴板。"
   },
   "author": "Purrform",
   "icon": "hammer",
   "runtime": "bun",
   "permissions": [
+    "mcp_servers",
     "write_clipboard"
   ],
   "declares": {
@@ -42,25 +43,6 @@
         ],
         "icon": "hammer",
         "handler": "tools",
-        "mode": "view"
-      },
-      {
-        "id": "servers",
-        "title": {
-          "en": "MCP Servers",
-          "zh-Hans": "MCP 服务器"
-        },
-        "subtitle": {
-          "en": "Add, test and remove servers",
-          "zh-Hans": "添加、测试、删除服务器"
-        },
-        "keywords": [
-          "mcp",
-          "server",
-          "服务器"
-        ],
-        "icon": "server.rack",
-        "handler": "servers",
         "mode": "view"
       }
     ],

@@ -546,6 +546,15 @@ declare module "@purrform/api" {
       browser?: { url: string; title: string }
     } | null>
   }
+  /** 一台 MCP 服务器：本地命令或网址。值都已填好，可能含令牌，不要写进日志或返回给界面。 */
+  type PurrformMCPServer =
+    | { name: string; command: string; args: string[]; env: Record<string, string> }
+    | { name: string; url: string; headers: Record<string, string> }
+  /** 「设置 › MCP 服务器」（ADR-0052）。需要 `mcp_servers` 权限，只在 Bun 里可用。
+   * 用户改了列表时，宿主会重新调用本扩展的动作来源 `list`。 */
+  export const mcp: {
+    servers(): Promise<PurrformMCPServer[]>
+  }
   /** 动作来源（`contributes.action_providers`，ADR-0052）。 */
   export const actions: {
     /** 列表变了（例如用户加了一个 MCP 服务器）：宿主稍后重新调用各个 `list`。

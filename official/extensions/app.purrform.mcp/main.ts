@@ -1,8 +1,8 @@
 import { readFile, writeFile } from "node:fs/promises"
 import { join } from "node:path"
-import { actions, environment, ui } from "@purrform/api"
+import { environment } from "@purrform/api"
 import { allTools, cachedTools, callTool, listTools, type Tool } from "./client.ts"
-import { describe, fromForm, fromJSON, isHttp, loadServers, MAX_SERVERS, merge, saveServers, type Server } from "./servers.ts"
+import { loadServers, type Server } from "./servers.ts"
 import { actionID, argumentsFrom, formFields, oneLine, providedActions, textArgument, type Field } from "./tools.ts"
 
 const zh = (c: PurrformContext) => c.locale.startsWith("zh")
@@ -66,14 +66,13 @@ export async function tools(_input: PurrformInput, context: PurrformContext): Pr
       subtitle: z ? "下面是上次列出的工具" : "Showing the tools from last time",
       icon: "exclamationmark.triangle",
       section: z ? "连接" : "Connection",
-      actions: [{ title: z ? "管理服务器" : "Manage Servers", push: "servers" }],
     })
   }
   return {
     list: {
       search_placeholder: z ? "搜索工具" : "Search tools",
       items,
-      empty: { title: z ? "这些服务器没有工具" : "These servers have no tools", description: z ? "在「MCP 服务器」里检查连接" : "Check the connection in MCP Servers" },
+      empty: { title: z ? "这些服务器没有工具" : "These servers have no tools", description: z ? "在「设置 › MCP 服务器」里检查连接" : "Check the connection in Settings › MCP Servers" },
     },
   }
 }
@@ -81,10 +80,11 @@ export async function tools(_input: PurrformInput, context: PurrformContext): Pr
 function noServers(z: boolean): PurrformResult {
   return {
     list: {
-      items: [
-        { id: "add", title: z ? "添加 MCP 服务器" : "Add an MCP Server", icon: "plus", actions: [{ title: z ? "添加" : "Add", push: "addServer" }] },
-        { id: "import", title: z ? "粘贴 mcpServers 配置导入" : "Import an mcpServers Config", icon: "doc.on.clipboard", actions: [{ title: z ? "导入" : "Import", push: "importServers" }] },
-      ],
+      items: [],
+      empty: {
+        title: z ? "还没有 MCP 服务器" : "No MCP servers yet",
+        description: z ? "在 Purrform 的「设置 › MCP 服务器」里添加" : "Add them in Purrform’s Settings › MCP Servers",
+      },
     },
   }
 }
@@ -154,111 +154,3 @@ function failure(z: boolean, text: string): PurrformResult {
   return { detail: { title: z ? "没有运行" : "Didn't Run", notice: { style: "failure", text }, markdown: "" } }
 }
 
-// ---- 「MCP 服务器」 ----
-
-export async function servers(_input: PurrformInput, context: PurrformContext): Promise<PurrformResult> {
-  const z = zh(context)
-  const list = await loadServers()
-  const items: PurrformListItem[] = list.map((s) => ({
-    id: s.name,
-    title: s.name,
-    subtitle: oneLine(describe(s), 80),
-    icon: isHttp(s) ? "network" : "terminal",
-    actions: [
-      { title: z ? "测试连接" : "Test Connection", run: "testServer", payload: s.name },
-      { title: z ? "删除" : "Remove", run: "removeServer", payload: s.name, style: "destructive" },
-      { title: z ? "添加服务器" : "Add Server", push: "addServer" },
-    ],
-  }))
-  if (list.length < MAX_SERVERS) {
-    items.push(
-      { id: "::add", title: z ? "添加 MCP 服务器" : "Add an MCP Server", icon: "plus", section: z ? "添加" : "Add", actions: [{ title: z ? "添加" : "Add", push: "addServer" }] },
-      { id: "::import", title: z ? "粘贴 mcpServers 配置导入" : "Import an mcpServers Config", icon: "doc.on.clipboard", section: z ? "添加" : "Add", actions: [{ title: z ? "导入" : "Import", push: "importServers" }] },
-    )
-  }
-  return { list: { search_placeholder: z ? "搜索服务器" : "Search servers", items } }
-}
-
-export function addServer(_input: PurrformInput, context: PurrformContext): PurrformResult {
-  const z = zh(context)
-  return {
-    form: {
-      title: z ? "添加 MCP 服务器" : "Add an MCP Server",
-      fields: [
-        { id: "about", kind: "description", title: z ? "MCP 服务器能做什么由它自己决定，只添加你信任的。" : "An MCP server decides what it does. Add only ones you trust." },
-        { id: "name", title: z ? "名字" : "Name", required: true, placeholder: "github" },
-        { id: "target", title: z ? "命令或网址" : "Command or URL", required: true, placeholder: "npx -y @modelcontextprotocol/server-everything" },
-        { id: "pairs", title: z ? "环境变量或请求头" : "Environment or headers", kind: "textarea",
-          placeholder: z ? "命令：每行 KEY=VALUE；网址：每行 Name: value" : "Command: KEY=VALUE per line; URL: Name: value per line" },
-      ],
-      submit: { title: z ? "添加" : "Add", handler: "saveServer" },
-    },
-  }
-}
-
-export async function saveServer(input: PurrformInput, context: PurrformContext): Promise<PurrformResult> {
-  const z = zh(context)
-  const f = (input.form ?? {}) as Record<string, string>
-  const parsed = fromForm(f.name ?? "", f.target ?? "", f.pairs ?? "")
-  if (!parsed.ok) {
-    await ui.toast({ style: "failure", title: parsed.reason === "name" ? (z ? "名字要 1–40 个字" : "The name needs 1–40 characters") : (z ? "不是有效的命令或网址" : "Not a valid command or URL") })
-    return addServer(input, context)
-  }
-  return store([parsed.server], context)
-}
-
-export function importServers(_input: PurrformInput, context: PurrformContext): PurrformResult {
-  const z = zh(context)
-  return {
-    form: {
-      title: z ? "导入 mcpServers 配置" : "Import an mcpServers Config",
-      fields: [
-        { id: "about", kind: "description", title: z ? "粘贴 Claude、Cursor 等通用的 mcpServers JSON，同名的会被替换。" : "Paste an mcpServers JSON. Servers with the same name are replaced." },
-        { id: "json", title: "JSON", kind: "textarea", required: true, placeholder: '{ "mcpServers": { "name": { "command": "npx", "args": [] } } }' },
-      ],
-      submit: { title: z ? "导入" : "Import", handler: "saveImport" },
-    },
-  }
-}
-
-export async function saveImport(input: PurrformInput, context: PurrformContext): Promise<PurrformResult> {
-  const z = zh(context)
-  const added = fromJSON(String((input.form as Record<string, unknown> | undefined)?.json ?? ""))
-  if (!added?.length) {
-    await ui.toast({ style: "failure", title: z ? "里面没有找到服务器" : "No servers found in it" })
-    return importServers(input, context)
-  }
-  return store(added, context)
-}
-
-async function store(added: Server[], context: PurrformContext): Promise<PurrformResult> {
-  const z = zh(context)
-  if (!(await saveServers(merge(await loadServers(), added)))) {
-    await ui.toast({ style: "failure", title: z ? "存不下了" : "Couldn't save" })
-  } else {
-    await ui.toast({ style: "success", title: z ? `已添加 ${added.length} 个服务器` : `Added ${added.length} server${added.length === 1 ? "" : "s"}` })
-    await actions.refresh()
-  }
-  return servers({} as PurrformInput, context)
-}
-
-export async function testServer(input: PurrformInput, context: PurrformContext): Promise<PurrformResult> {
-  const z = zh(context)
-  const server = (await loadServers()).find((s) => s.name === input.payload)
-  if (server) {
-    try {
-      const n = (await listTools(server)).length
-      await ui.toast({ style: "success", title: z ? `连上了，有 ${n} 个工具` : `Connected: ${n} tool${n === 1 ? "" : "s"}` })
-    } catch (e) {
-      await ui.toast({ style: "failure", title: z ? "连不上" : "Couldn't connect", message: message(e, z) })
-    }
-  }
-  return servers(input, context)
-}
-
-export async function removeServer(input: PurrformInput, context: PurrformContext): Promise<PurrformResult> {
-  const list = await loadServers()
-  await saveServers(list.filter((s) => s.name !== input.payload))
-  await actions.refresh()
-  return servers(input, context)
-}
